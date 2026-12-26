@@ -1,0 +1,950 @@
+[
+{
+"date": "2026-08-01",
+"description": "PAYROLL DIRECT DEP ACME CORP",
+"amount": 5200.0,
+"category": "Income"
+},
+{
+"date": "2026-08-01",
+"description": "SAFEWAY #1290",
+"amount": -70.51,
+"category": "Groceries"
+},
+{
+"date": "2026-08-02",
+"description": "WHOLE FOODS MKT #102",
+"amount": -48.59,
+"category": "Groceries"
+},
+{
+"date": "2026-08-02",
+"description": "LYFT *RIDE",
+"amount": -51.61,
+"category": "Transportation"
+},
+{
+"date": "2026-08-03",
+"description": "RENT PAYMENT - OAK STREET APTS",
+"amount": -1650.0,
+"category": "Housing"
+},
+{
+"date": "2026-08-03",
+"description": "LYFT *RIDE",
+"amount": -57.12,
+"category": "Transportation"
+},
+{
+"date": "2026-08-04",
+"description": "STARBUCKS #2231",
+"amount": -47.83,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-05",
+"description": "WHOLE FOODS MKT #102",
+"amount": -133.12,
+"category": "Groceries"
+},
+{
+"date": "2026-08-05",
+"description": "UBER EATS*SUSHI",
+"amount": -52.99,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-06",
+"description": "JOE'S PIZZA",
+"amount": -23.99,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-07",
+"description": "NETFLIX.COM",
+"amount": -15.49,
+"category": "Subscriptions"
+},
+{
+"date": "2026-08-08",
+"description": "SPOTIFY USA",
+"amount": -11.99,
+"category": "Subscriptions"
+},
+{
+"date": "2026-08-08",
+"description": "WHOLE FOODS MKT #102",
+"amount": -116.38,
+"category": "Groceries"
+},
+{
+"date": "2026-08-08",
+"description": "TARGET #1876",
+"amount": -91.34,
+"category": "Shopping"
+},
+{
+"date": "2026-08-08",
+"description": "AMC THEATRES",
+"amount": -74.79,
+"category": "Entertainment"
+},
+{
+"date": "2026-08-09",
+"description": "DOORDASH*BURGERS",
+"amount": -43.66,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-09",
+"description": "TARGET #1876",
+"amount": -171.4,
+"category": "Shopping"
+},
+{
+"date": "2026-08-09",
+"description": "UDEMY COURSE",
+"amount": -18.96,
+"category": "Education"
+},
+{
+"date": "2026-08-10",
+"description": "PG&E ELECTRIC AUTOPAY",
+"amount": -86.4,
+"category": "Utilities"
+},
+{
+"date": "2026-08-10",
+"description": "STARBUCKS #2231",
+"amount": -35.14,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-11",
+"description": "DOORDASH*BURGERS",
+"amount": -12.36,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-12",
+"description": "COMCAST XFINITY INTERNET",
+"amount": -79.99,
+"category": "Utilities"
+},
+{
+"date": "2026-08-12",
+"description": "LYFT *RIDE",
+"amount": -45.54,
+"category": "Transportation"
+},
+{
+"date": "2026-08-13",
+"description": "SHELL OIL 5741",
+"amount": -32.75,
+"category": "Transportation"
+},
+{
+"date": "2026-08-14",
+"description": "VERIZON WIRELESS",
+"amount": -65.0,
+"category": "Utilities"
+},
+{
+"date": "2026-08-15",
+"description": "BLUE SHIELD HEALTH PREMIUM",
+"amount": -310.0,
+"category": "Health"
+},
+{
+"date": "2026-08-18",
+"description": "CVS/PHARMACY #911",
+"amount": -14.88,
+"category": "Health"
+},
+{
+"date": "2026-08-20",
+"description": "MONTHLY MAINTENANCE FEE",
+"amount": -12.0,
+"category": "Taxes & fees"
+},
+{
+"date": "2026-08-20",
+"description": "STARBUCKS #2231",
+"amount": -45.94,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-23",
+"description": "COSTCO WHSE #8",
+"amount": -66.96,
+"category": "Groceries"
+},
+{
+"date": "2026-08-23",
+"description": "UBER *TRIP",
+"amount": -41.94,
+"category": "Transportation"
+},
+{
+"date": "2026-08-24",
+"description": "JOE'S PIZZA",
+"amount": -33.2,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-08-25",
+"description": "VENMO PAYMENT TO JOHN D",
+"amount": -60.0,
+"category": "Transfers"
+},
+{
+"date": "2026-08-27",
+"description": "SHELL OIL 5741",
+"amount": -15.6,
+"category": "Transportation"
+},
+{
+"date": "2026-08-29",
+"description": "WHOLE FOODS MKT #102",
+"amount": -120.62,
+"category": "Groceries"
+},
+{
+"date": "2026-08-30",
+"description": "JOE'S PIZZA",
+"amount": -11.7,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-01",
+"description": "PAYROLL DIRECT DEP ACME CORP",
+"amount": 5200.0,
+"category": "Income"
+},
+{
+"date": "2026-09-02",
+"description": "WHOLE FOODS MKT #102",
+"amount": -57.16,
+"category": "Groceries"
+},
+{
+"date": "2026-09-03",
+"description": "RENT PAYMENT - OAK STREET APTS",
+"amount": -1650.0,
+"category": "Housing"
+},
+{
+"date": "2026-09-03",
+"description": "BEST BUY #301",
+"amount": -24.63,
+"category": "Shopping"
+},
+{
+"date": "2026-09-04",
+"description": "STARBUCKS #2231",
+"amount": -44.12,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-04",
+"description": "STARBUCKS #2231",
+"amount": -47.56,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-05",
+"description": "TRADER JOE'S #55",
+"amount": -143.02,
+"category": "Groceries"
+},
+{
+"date": "2026-09-05",
+"description": "COSTCO WHSE #8",
+"amount": -48.18,
+"category": "Groceries"
+},
+{
+"date": "2026-09-06",
+"description": "COSTCO WHSE #8",
+"amount": -121.48,
+"category": "Groceries"
+},
+{
+"date": "2026-09-06",
+"description": "JOE'S PIZZA",
+"amount": -8.15,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-07",
+"description": "NETFLIX.COM",
+"amount": -15.95,
+"category": "Subscriptions"
+},
+{
+"date": "2026-09-07",
+"description": "COSTCO WHSE #8",
+"amount": -92.37,
+"category": "Groceries"
+},
+{
+"date": "2026-09-08",
+"description": "SPOTIFY USA",
+"amount": -12.35,
+"category": "Subscriptions"
+},
+{
+"date": "2026-09-08",
+"description": "UBER *TRIP",
+"amount": -11.05,
+"category": "Transportation"
+},
+{
+"date": "2026-09-10",
+"description": "PG&E ELECTRIC AUTOPAY",
+"amount": -88.99,
+"category": "Utilities"
+},
+{
+"date": "2026-09-11",
+"description": "DOORDASH*BURGERS",
+"amount": -21.79,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-12",
+"description": "COMCAST XFINITY INTERNET",
+"amount": -82.39,
+"category": "Utilities"
+},
+{
+"date": "2026-09-12",
+"description": "SHELL OIL 5741",
+"amount": -20.13,
+"category": "Transportation"
+},
+{
+"date": "2026-09-13",
+"description": "JOE'S PIZZA",
+"amount": -32.87,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-13",
+"description": "WALGREENS #407",
+"amount": -24.77,
+"category": "Health"
+},
+{
+"date": "2026-09-14",
+"description": "VERIZON WIRELESS",
+"amount": -66.95,
+"category": "Utilities"
+},
+{
+"date": "2026-09-14",
+"description": "COSTCO WHSE #8",
+"amount": -87.49,
+"category": "Groceries"
+},
+{
+"date": "2026-09-15",
+"description": "BLUE SHIELD HEALTH PREMIUM",
+"amount": -319.3,
+"category": "Health"
+},
+{
+"date": "2026-09-16",
+"description": "UBER *TRIP",
+"amount": -12.6,
+"category": "Transportation"
+},
+{
+"date": "2026-09-16",
+"description": "UBER *TRIP",
+"amount": -63.7,
+"category": "Transportation"
+},
+{
+"date": "2026-09-16",
+"description": "LYFT *RIDE",
+"amount": -21.64,
+"category": "Transportation"
+},
+{
+"date": "2026-09-17",
+"description": "WALGREENS #407",
+"amount": -13.36,
+"category": "Health"
+},
+{
+"date": "2026-09-18",
+"description": "SAFEWAY #1290",
+"amount": -143.32,
+"category": "Groceries"
+},
+{
+"date": "2026-09-18",
+"description": "DOORDASH*BURGERS",
+"amount": -39.97,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-18",
+"description": "LYFT *RIDE",
+"amount": -13.58,
+"category": "Transportation"
+},
+{
+"date": "2026-09-19",
+"description": "AMC THEATRES",
+"amount": -12.56,
+"category": "Entertainment"
+},
+{
+"date": "2026-09-19",
+"description": "VENMO PAYMENT TO JOHN D",
+"amount": -60.0,
+"category": "Transfers"
+},
+{
+"date": "2026-09-20",
+"description": "MONTHLY MAINTENANCE FEE",
+"amount": -12.36,
+"category": "Taxes & fees"
+},
+{
+"date": "2026-09-20",
+"description": "LYFT *RIDE",
+"amount": -15.02,
+"category": "Transportation"
+},
+{
+"date": "2026-09-24",
+"description": "STARBUCKS #2231",
+"amount": -53.68,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-25",
+"description": "UBER EATS*SUSHI",
+"amount": -31.86,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-09-25",
+"description": "LYFT *RIDE",
+"amount": -37.82,
+"category": "Transportation"
+},
+{
+"date": "2026-09-25",
+"description": "UBER *TRIP",
+"amount": -41.34,
+"category": "Transportation"
+},
+{
+"date": "2026-09-25",
+"description": "CVS/PHARMACY #911",
+"amount": -34.67,
+"category": "Health"
+},
+{
+"date": "2026-09-28",
+"description": "CITY PARKING",
+"amount": -62.9,
+"category": "Transportation"
+},
+{
+"date": "2026-09-30",
+"description": "COSTCO WHSE #8",
+"amount": -55.72,
+"category": "Groceries"
+},
+{
+"date": "2026-10-01",
+"description": "PAYROLL DIRECT DEP ACME CORP",
+"amount": 5200.0,
+"category": "Income"
+},
+{
+"date": "2026-10-01",
+"description": "CITY PARKING",
+"amount": -21.65,
+"category": "Transportation"
+},
+{
+"date": "2026-10-02",
+"description": "UBER *TRIP",
+"amount": -40.47,
+"category": "Transportation"
+},
+{
+"date": "2026-10-03",
+"description": "RENT PAYMENT - OAK STREET APTS",
+"amount": -1650.0,
+"category": "Housing"
+},
+{
+"date": "2026-10-03",
+"description": "TRADER JOE'S #55",
+"amount": -75.38,
+"category": "Groceries"
+},
+{
+"date": "2026-10-03",
+"description": "CVS/PHARMACY #911",
+"amount": -33.31,
+"category": "Health"
+},
+{
+"date": "2026-10-04",
+"description": "COSTCO WHSE #8",
+"amount": -86.37,
+"category": "Groceries"
+},
+{
+"date": "2026-10-04",
+"description": "UBER EATS*SUSHI",
+"amount": -17.0,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-06",
+"description": "STARBUCKS #2231",
+"amount": -29.74,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-07",
+"description": "NETFLIX.COM",
+"amount": -16.42,
+"category": "Subscriptions"
+},
+{
+"date": "2026-10-08",
+"description": "SPOTIFY USA",
+"amount": -12.71,
+"category": "Subscriptions"
+},
+{
+"date": "2026-10-10",
+"description": "PG&E ELECTRIC AUTOPAY",
+"amount": -91.58,
+"category": "Utilities"
+},
+{
+"date": "2026-10-10",
+"description": "LYFT *RIDE",
+"amount": -63.15,
+"category": "Transportation"
+},
+{
+"date": "2026-10-12",
+"description": "COMCAST XFINITY INTERNET",
+"amount": -84.79,
+"category": "Utilities"
+},
+{
+"date": "2026-10-13",
+"description": "UBER *TRIP",
+"amount": -15.71,
+"category": "Transportation"
+},
+{
+"date": "2026-10-13",
+"description": "AMAZON.COM*MK2",
+"amount": -227.15,
+"category": "Shopping"
+},
+{
+"date": "2026-10-14",
+"description": "VERIZON WIRELESS",
+"amount": -68.9,
+"category": "Utilities"
+},
+{
+"date": "2026-10-15",
+"description": "BLUE SHIELD HEALTH PREMIUM",
+"amount": -328.6,
+"category": "Health"
+},
+{
+"date": "2026-10-15",
+"description": "DOORDASH*BURGERS",
+"amount": -39.65,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-16",
+"description": "TRADER JOE'S #55",
+"amount": -113.19,
+"category": "Groceries"
+},
+{
+"date": "2026-10-16",
+"description": "COSTCO WHSE #8",
+"amount": -62.61,
+"category": "Groceries"
+},
+{
+"date": "2026-10-16",
+"description": "CITY PARKING",
+"amount": -18.61,
+"category": "Transportation"
+},
+{
+"date": "2026-10-17",
+"description": "CVS/PHARMACY #911",
+"amount": -39.65,
+"category": "Health"
+},
+{
+"date": "2026-10-18",
+"description": "JOE'S PIZZA",
+"amount": -14.59,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-18",
+"description": "DELTA AIR LINES TICKET",
+"amount": -486.0,
+"category": "Travel"
+},
+{
+"date": "2026-10-19",
+"description": "UBER *TRIP",
+"amount": -50.13,
+"category": "Transportation"
+},
+{
+"date": "2026-10-19",
+"description": "TICKETMASTER",
+"amount": -15.1,
+"category": "Entertainment"
+},
+{
+"date": "2026-10-20",
+"description": "MONTHLY MAINTENANCE FEE",
+"amount": -12.72,
+"category": "Taxes & fees"
+},
+{
+"date": "2026-10-21",
+"description": "DOORDASH*BURGERS",
+"amount": -10.85,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-22",
+"description": "VENMO PAYMENT TO JOHN D",
+"amount": -60.0,
+"category": "Transfers"
+},
+{
+"date": "2026-10-23",
+"description": "CITY PARKING",
+"amount": -15.13,
+"category": "Transportation"
+},
+{
+"date": "2026-10-24",
+"description": "COSTCO WHSE #8",
+"amount": -70.23,
+"category": "Groceries"
+},
+{
+"date": "2026-10-24",
+"description": "STARBUCKS #2231",
+"amount": -45.63,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-25",
+"description": "ZELLE FROM CLIENT - FREELANCE WEB",
+"amount": 900.0,
+"category": "Income"
+},
+{
+"date": "2026-10-26",
+"description": "CITY PARKING",
+"amount": -22.83,
+"category": "Transportation"
+},
+{
+"date": "2026-10-27",
+"description": "UBER *TRIP",
+"amount": -63.17,
+"category": "Transportation"
+},
+{
+"date": "2026-10-28",
+"description": "DOORDASH*BURGERS",
+"amount": -28.83,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-28",
+"description": "DOORDASH*BURGERS",
+"amount": -10.38,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-10-29",
+"description": "WHOLE FOODS MKT #102",
+"amount": -159.65,
+"category": "Groceries"
+},
+{
+"date": "2026-10-30",
+"description": "LYFT *RIDE",
+"amount": -15.81,
+"category": "Transportation"
+},
+{
+"date": "2026-10-30",
+"description": "CVS/PHARMACY #911",
+"amount": -11.05,
+"category": "Health"
+},
+{
+"date": "2026-11-01",
+"description": "PAYROLL DIRECT DEP ACME CORP",
+"amount": 5200.0,
+"category": "Income"
+},
+{
+"date": "2026-11-03",
+"description": "RENT PAYMENT - OAK STREET APTS",
+"amount": -1650.0,
+"category": "Housing"
+},
+{
+"date": "2026-11-04",
+"description": "UBER EATS*SUSHI",
+"amount": -27.58,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-04",
+"description": "UBER *TRIP",
+"amount": -61.76,
+"category": "Transportation"
+},
+{
+"date": "2026-11-05",
+"description": "STARBUCKS #2231",
+"amount": -28.68,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-07",
+"description": "NETFLIX.COM",
+"amount": -16.88,
+"category": "Subscriptions"
+},
+{
+"date": "2026-11-07",
+"description": "SAFEWAY #1290",
+"amount": -54.21,
+"category": "Groceries"
+},
+{
+"date": "2026-11-07",
+"description": "STARBUCKS #2231",
+"amount": -23.72,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-07",
+"description": "TARGET #1876",
+"amount": -74.9,
+"category": "Shopping"
+},
+{
+"date": "2026-11-08",
+"description": "SPOTIFY USA",
+"amount": -13.07,
+"category": "Subscriptions"
+},
+{
+"date": "2026-11-09",
+"description": "LYFT *RIDE",
+"amount": -49.73,
+"category": "Transportation"
+},
+{
+"date": "2026-11-10",
+"description": "PG&E ELECTRIC AUTOPAY",
+"amount": -94.18,
+"category": "Utilities"
+},
+{
+"date": "2026-11-10",
+"description": "COSTCO WHSE #8",
+"amount": -80.85,
+"category": "Groceries"
+},
+{
+"date": "2026-11-10",
+"description": "UBER EATS*SUSHI",
+"amount": -38.6,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-11",
+"description": "LYFT *RIDE",
+"amount": -43.59,
+"category": "Transportation"
+},
+{
+"date": "2026-11-12",
+"description": "COMCAST XFINITY INTERNET",
+"amount": -87.19,
+"category": "Utilities"
+},
+{
+"date": "2026-11-12",
+"description": "WHOLE FOODS MKT #102",
+"amount": -162.49,
+"category": "Groceries"
+},
+{
+"date": "2026-11-12",
+"description": "TICKETMASTER",
+"amount": -80.96,
+"category": "Entertainment"
+},
+{
+"date": "2026-11-13",
+"description": "TRADER JOE'S #55",
+"amount": -132.4,
+"category": "Groceries"
+},
+{
+"date": "2026-11-14",
+"description": "VERIZON WIRELESS",
+"amount": -70.85,
+"category": "Utilities"
+},
+{
+"date": "2026-11-14",
+"description": "SHELL OIL 5741",
+"amount": -8.6,
+"category": "Transportation"
+},
+{
+"date": "2026-11-14",
+"description": "CVS/PHARMACY #911",
+"amount": -10.51,
+"category": "Health"
+},
+{
+"date": "2026-11-15",
+"description": "BLUE SHIELD HEALTH PREMIUM",
+"amount": -337.9,
+"category": "Health"
+},
+{
+"date": "2026-11-18",
+"description": "STARBUCKS #2231",
+"amount": -49.61,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-18",
+"description": "STARBUCKS #2231",
+"amount": -69.92,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-18",
+"description": "CITY PARKING",
+"amount": -39.09,
+"category": "Transportation"
+},
+{
+"date": "2026-11-19",
+"description": "VENMO PAYMENT TO JOHN D",
+"amount": -60.0,
+"category": "Transfers"
+},
+{
+"date": "2026-11-20",
+"description": "MONTHLY MAINTENANCE FEE",
+"amount": -13.08,
+"category": "Taxes & fees"
+},
+{
+"date": "2026-11-20",
+"description": "WHOLE FOODS MKT #102",
+"amount": -45.62,
+"category": "Groceries"
+},
+{
+"date": "2026-11-20",
+"description": "UDEMY COURSE",
+"amount": -42.55,
+"category": "Education"
+},
+{
+"date": "2026-11-21",
+"description": "STARBUCKS #2231",
+"amount": -42.87,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-23",
+"description": "SAFEWAY #1290",
+"amount": -69.61,
+"category": "Groceries"
+},
+{
+"date": "2026-11-23",
+"description": "LYFT *RIDE",
+"amount": -38.19,
+"category": "Transportation"
+},
+{
+"date": "2026-11-25",
+"description": "WHOLE FOODS MKT #102",
+"amount": -36.35,
+"category": "Groceries"
+},
+{
+"date": "2026-11-26",
+"description": "DOORDASH*BURGERS",
+"amount": -53.18,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-27",
+"description": "SHELL OIL 5741",
+"amount": -40.37,
+"category": "Transportation"
+},
+{
+"date": "2026-11-29",
+"description": "DOORDASH*BURGERS",
+"amount": -57.91,
+"category": "Dining & delivery"
+},
+{
+"date": "2026-11-29",
+"description": "UBER *TRIP",
+"amount": -11.45,
+"category": "Transportation"
+},
+{
+"date": "2026-11-29",
+"description": "AMAZON.COM*MK2",
+"amount": -217.76,
+"category": "Shopping"
+},
+{
+"date": "2026-11-30",
+"description": "SAFEWAY #1290",
+"amount": -64.62,
+"category": "Groceries"
+}
+]

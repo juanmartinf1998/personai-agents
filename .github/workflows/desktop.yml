@@ -1,0 +1,79 @@
+# Builds the desktop installers (Windows, macOS and Linux) and attaches them
+# to a draft GitHub Release.
+#
+# Before using it: on GitHub, Settings > Secrets and variables > Actions > Variables,
+# create the SERVER_URL variable with your server URL (e.g. https://your-app.onrender.com).
+#
+# To trigger it: git tag v0.1.0 && git push --tags   (or manually from the Actions tab)
+name: Desktop installers
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - name: Set the server URL
+        shell: bash
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+        run: |
+          if [ -z "$SERVER_URL" ]; then echo "::error::Missing the SERVER_URL variable"; exit 1; fi
+          node -e '
+            const fs = require("fs");
+            const p = "desktop/src-tauri/tauri.conf.json";
+            const c = JSON.parse(fs.readFileSync(p, "utf8"));
+            c.app.windows[0].url = process.env.SERVER_URL;
+            fs.writeFileSync(p, JSON.stringify(c, null, 2));
+          '
+
+      - name: Install the Tauri CLI
+        working-directory: desktop
+        run: npm install
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
+          releaseName: "PersonAI Agents ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}"
+          releaseBody: "Desktop installers. Download the one for your operating system."
+          releaseDraft: true
+          args: ${{ matrix.args }}

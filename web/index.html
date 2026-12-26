@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PersonAI Agents</title>
+  <meta name="description" content="Four AI agents: web researcher, personal finance, 3D miniature finder and document Q&amp;A.">
+  <meta name="theme-color" content="#f7f7fb">
+  <script src="theme.js"></script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Sign-in screen -->
+  <main id="login" class="screen login" hidden>
+    <div class="login-card">
+      <img src="icons/icon-192.png" alt="" class="logo" width="72" height="72">
+      <h1>PersonAI Agents</h1>
+      <p class="muted" id="login-text">Private app. Enter your password.</p>
+      <form id="login-form">
+        <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+        <button type="submit" class="primary">Sign in</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+      <div id="demo-login" class="demo-login" hidden>
+        <p class="muted small">Want to see how it works?</p>
+        <button id="demo-login-btn" class="ghost" type="button">🧪 Try the demo</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Main app -->
+  <div id="app" class="screen" hidden>
+    <header class="topbar">
+      <button id="history-btn" class="icon-btn" aria-label="History" title="History">☰</button>
+      <div class="brand"><img src="icons/favicon.png" alt="" width="24" height="24"><span>PersonAI Agents</span></div>
+      <nav class="tabs" role="tablist" aria-label="Agent">
+        <button role="tab" data-mode="research" aria-selected="true"><span class="ico">🔎</span> Research</button>
+        <button role="tab" data-mode="finance" aria-selected="false"><span class="ico">💰</span> Finance</button>
+        <button role="tab" data-mode="minis" aria-selected="false"><span class="ico">🎲</span> Minis</button>
+        <button role="tab" data-mode="docs" aria-selected="false"><span class="ico">📚</span> Docs</button>
+        <button role="tab" data-mode="panel" aria-selected="false" class="owner-only"><span class="ico">📊</span> Dashboard</button>
+      </nav>
+      <span id="remaining" class="chip" title="Requests left today"></span>
+      <button id="inbox-btn" class="icon-btn owner-only" aria-label="Notifications" title="Notifications">🔔<span id="inbox-badge" class="dot" hidden></span></button>
+      <button id="theme-btn" class="icon-btn" aria-label="Switch to dark mode" title="Switch to dark mode">🌙</button>
+      <button id="settings-btn" class="icon-btn" aria-label="Settings" title="Settings">⚙️</button>
+    </header>
+
+    <div id="demo-banner" class="demo-banner" hidden>
+      🧪 <strong>Demo mode</strong> · Use fictitious data · Requests today: <span id="demo-left"></span>
+    </div>
+
+    <aside id="history" class="history" aria-label="History">
+      <div class="history-head">
+        <strong>History</strong>
+        <button id="new-btn" class="ghost">+ New</button>
+      </div>
+      <ul id="history-list"></ul>
+      <p id="history-empty" class="muted small">No reports yet.</p>
+    </aside>
+    <div id="scrim" class="scrim"></div>
+
+    <main id="view-research" class="content">
+      <section id="composer" class="composer">
+        <section class="intro" id="intro-research"></section>
+        <form id="ask-form">
+          <textarea id="question" data-voice rows="3" maxlength="1000" required
+            placeholder="E.g. What are the advantages of Rust over Go for building APIs?"></textarea>
+          <div class="row">
+            <select id="model" aria-label="Model"></select>
+            <button id="ask-btn" type="submit" class="primary">Research</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="run" class="run" hidden>
+        <h2 id="run-question" class="run-question"></h2>
+        <details id="steps-box" class="steps" open>
+          <summary><span id="steps-title">Researching…</span></summary>
+          <ul id="steps"></ul>
+        </details>
+        <article id="report" class="report" hidden></article>
+        <div id="meta" class="meta" hidden></div>
+        <div id="actions" class="actions" hidden>
+          <button id="copy-btn" class="ghost">Copy</button>
+          <button id="download-btn" class="ghost">Download .md</button>
+          <button id="share-btn" class="ghost" hidden>Share</button>
+          <button id="speak-btn" class="ghost speak-btn" data-speak-target="report">🔊 Listen</button>
+          <button id="schedule-btn" class="ghost owner-only">🔁 Repeat weekly</button>
+          <button id="again-btn" class="primary">New research</button>
+        </div>
+        <p id="run-error" class="error" role="alert"></p>
+      </section>
+    </main>
+
+    <main id="view-finance" class="content" hidden>
+      <section class="intro" id="intro-finance"></section>
+      <!-- No data yet -->
+      <section id="fin-empty" class="fin-empty">
+        <ol id="fin-demo-steps" class="demo-steps" hidden>
+          <li><strong>Download</strong> the sample Excel: a fictitious bank statement.</li>
+          <li><strong>Upload it</strong> with “Upload CSV or Excel” and watch it detect the columns and categorize.</li>
+          <li><strong>Ask</strong> anything, or tap one of the options above.</li>
+        </ol>
+        <div class="card upload">
+          <label class="primary file-btn">
+            <input id="fin-file" type="file" accept=".csv,.txt,.tsv,.xlsx,.xlsm" hidden>
+            Upload CSV or Excel
+          </label>
+          <label class="check"><input id="fin-ai" type="checkbox" checked> Use AI for transactions the rules don't recognize</label>
+          <a class="ghost btn-link" href="samples/sample-statement.xlsx" download="sample-statement.xlsx">⬇️ Download sample Excel</a>
+          <button id="fin-sample" class="link" type="button">or load the sample data directly</button>
+          <p id="fin-import-status" class="muted small" role="status"></p>
+        </div>
+        <p class="muted small privacy">🔒 Your transactions are stored only on this device. When you ask, the
+          agent queries them with SQL and Claude only sees the results of those queries.</p>
+      </section>
+
+      <!-- With data -->
+      <section id="fin-data" hidden>
+        <div class="fin-toolbar">
+          <select id="fin-period" aria-label="Period"></select>
+          <span id="fin-source" class="chip muted-chip"></span>
+          <div class="spacer"></div>
+          <button id="fin-invert" class="ghost small-btn" hidden>Flip signs</button>
+          <button id="fin-replace" class="ghost small-btn">Replace</button>
+          <button id="fin-clear" class="ghost small-btn">Clear</button>
+        </div>
+        <p id="fin-warnings" class="warn small" hidden></p>
+
+        <div id="fin-week" class="card week-card" hidden></div>
+        <div class="tiles">
+          <div class="tile"><span class="label">Income</span><strong id="t-income"></strong></div>
+          <div class="tile"><span class="label">Expenses</span><strong id="t-expense"></strong></div>
+          <div class="tile"><span class="label">Balance</span><strong id="t-balance"></strong></div>
+          <div class="tile"><span class="label">Transactions</span><strong id="t-count"></strong></div>
+        </div>
+
+        <div class="card ask-card">
+          <h3>Ask your data</h3>
+          <div id="fin-thread" class="thread"></div>
+          <form id="fin-form">
+            <textarea id="fin-question" data-voice rows="2" maxlength="1000" required
+              placeholder="E.g. What did I spend the most on last month?"></textarea>
+            <div class="row">
+              <select id="fin-model" aria-label="Model"></select>
+              <button id="fin-ask" type="submit" class="primary">Ask</button>
+            </div>
+          </form>
+          <button id="fin-clear-chat" class="link small" type="button" hidden>Clear conversation</button>
+        </div>
+
+        <div class="charts-grid">
+          <figure class="card chart-card">
+            <figcaption>Spending by category</figcaption>
+            <div class="chart-box" id="box-cat"><canvas id="c-cat" role="img" aria-label="Spending by category"></canvas></div>
+          </figure>
+          <figure class="card chart-card" id="card-month">
+            <figcaption>Income and expenses by month</figcaption>
+            <div class="chart-box"><canvas id="c-month" role="img" aria-label="Income and expenses by month"></canvas></div>
+          </figure>
+        </div>
+
+        <div class="card">
+          <div class="table-head">
+            <h3>Transactions</h3>
+            <input id="fin-search" type="search" placeholder="Search…" aria-label="Search transactions">
+            <select id="fin-cat-filter" aria-label="Filter by category"></select>
+          </div>
+          <div class="table-wrap">
+            <table class="tx">
+              <thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="num">Amount</th></tr></thead>
+              <tbody id="fin-rows"></tbody>
+            </table>
+          </div>
+          <button id="fin-more" class="ghost more" hidden>Show more</button>
+        </div>
+      </section>
+    </main>
+
+    <main id="view-minis" class="content" hidden>
+      <section id="mini-composer">
+        <section class="intro" id="intro-minis"></section>
+        <form id="mini-form" class="card mini-form">
+          <textarea id="mini-q" data-voice rows="2" maxlength="600" required
+            placeholder="E.g. an owlbear for D&amp;D, presupported"></textarea>
+          <div class="mini-filters">
+            <label>Game
+              <select id="mini-system">
+                <option value="">Any</option>
+                <option>D&amp;D / Pathfinder</option>
+                <option>Warhammer 40k</option>
+                <option>Warhammer Age of Sigmar / Fantasy</option>
+                <option>Frostgrave / Mordheim (skirmish)</option>
+                <option>Horror / Call of Cthulhu</option>
+                <option>Sci-fi / cyberpunk</option>
+                <option>Post-apocalyptic / Mörk Borg</option>
+              </select>
+            </label>
+            <label>Scale
+              <select id="mini-scale">
+                <option value="">Any</option>
+                <option>28 mm</option>
+                <option selected>32 mm</option>
+                <option>54 mm or larger</option>
+              </select>
+            </label>
+            <label>Printer
+              <select id="mini-printer">
+                <option>Resin</option>
+                <option>FDM (filament)</option>
+              </select>
+            </label>
+            <label>Budget
+              <select id="mini-price">
+                <option>Free only</option>
+                <option>Free or cheap (up to $5)</option>
+                <option>Any</option>
+              </select>
+            </label>
+          </div>
+          <label class="check"><input id="mini-presup" type="checkbox"> Prefer presupported models</label>
+          <div>
+            <span class="small muted">Sites:</span>
+            <div id="mini-sites" class="site-chips"></div>
+          </div>
+          <div class="row">
+            <select id="mini-model" aria-label="Model"></select>
+            <button id="mini-btn" type="submit" class="primary">Search</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="mini-run" hidden>
+        <div class="run-head">
+          <h2 id="mini-run-q" class="run-question"></h2>
+          <button id="mini-new" class="ghost small-btn">New search</button>
+        </div>
+        <details id="mini-steps-box" class="steps" open>
+          <summary><span id="mini-steps-title">Searching…</span></summary>
+          <ul id="mini-steps"></ul>
+        </details>
+        <p id="mini-summary" class="mini-summary" hidden></p>
+        <div id="mini-best"></div>
+        <h3 id="mini-alt-title" class="section-title" hidden>Other options</h3>
+        <div id="mini-ranking" class="mini-grid"></div>
+        <div id="mini-tips" class="card tips" hidden></div>
+        <div id="mini-more" class="suggestions"></div>
+        <div class="actions"><button id="mini-watch" class="ghost owner-only" hidden>👀 Notify me when new models appear</button></div>
+        <div id="mini-meta" class="meta"></div>
+        <p id="mini-error" class="error" role="alert"></p>
+      </section>
+
+      <section id="mini-saved-box" class="card" hidden>
+        <div class="table-head">
+          <h3>⭐ My print list</h3>
+          <button id="mini-copy" class="ghost small-btn">Copy list</button>
+        </div>
+        <ul id="mini-saved" class="saved-list"></ul>
+      </section>
+    </main>
+
+    <main id="view-docs" class="content" hidden>
+      <section class="intro" id="intro-docs"></section>
+      <div class="card docs-card">
+        <div class="table-head">
+          <h3>📄 Your documents</h3>
+          <span id="docs-mode" class="chip muted-chip"></span>
+        </div>
+        <ul id="docs-list" class="docs-list"></ul>
+        <p id="docs-empty" class="muted small">No documents uploaded yet.</p>
+        <div class="row wrap">
+          <label class="primary file-btn"><input id="docs-file" type="file" accept=".pdf,.docx,.txt,.md" hidden>Upload document</label>
+          <button id="docs-sample" class="ghost" type="button">Use sample PDF</button>
+        </div>
+        <p id="docs-status" class="muted small" role="status"></p>
+      </div>
+      <div class="card ask-card">
+        <h3>Questions</h3>
+        <div id="docs-thread" class="thread"></div>
+        <form id="docs-form">
+          <div class="voice-wrap"><textarea id="docs-question" rows="2" maxlength="1000" required data-voice
+            placeholder="E.g. How much does the burgomaster pay for the job?"></textarea></div>
+          <div class="row">
+            <select id="docs-model" aria-label="Model"></select>
+            <button id="docs-ask" type="submit" class="primary">Ask</button>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <main id="view-panel" class="content" hidden>
+      <section class="intro" id="intro-panel"></section>
+      <div class="run-head">
+        <h3 class="section-title">Overview</h3>
+        <select id="panel-days" aria-label="Period">
+          <option value="1">Today</option><option value="7">7 days</option><option value="30" selected>30 days</option>
+        </select>
+      </div>
+      <div class="tiles tiles-6">
+        <div class="tile"><span class="label">Requests</span><strong id="p-runs"></strong></div>
+        <div class="tile"><span class="label">Cost</span><strong id="p-cost"></strong></div>
+        <div class="tile"><span class="label">Avg latency</span><strong id="p-lat"></strong></div>
+        <div class="tile"><span class="label">Prompt cache</span><strong id="p-cache"></strong></div>
+        <div class="tile"><span class="label">Tokens</span><strong id="p-tokens"></strong></div>
+        <div class="tile"><span class="label">Errors</span><strong id="p-errors"></strong></div>
+      </div>
+      <figure class="card chart-card">
+        <figcaption>Cost per day (US$)</figcaption>
+        <div class="chart-box"><canvas id="p-chart" role="img" aria-label="Cost per day"></canvas></div>
+      </figure>
+      <div class="charts-grid">
+        <div class="card"><h3>By agent</h3><div class="table-wrap"><table class="ptable" id="p-agents"></table></div></div>
+        <div class="card"><h3>By model</h3><div class="table-wrap"><table class="ptable" id="p-models"></table></div></div>
+      </div>
+      <div class="card">
+        <h3>Recent runs</h3>
+        <p class="muted small">Tap one to see its timeline: every model call and every tool.</p>
+        <div class="table-wrap"><table class="ptable runs" id="p-runs-table"></table></div>
+        <div id="p-trace" class="trace" hidden></div>
+      </div>
+      <div class="card">
+        <h3 id="evals-title">🧪 Evaluations</h3>
+        <p class="muted small">Run <code>agents-evals</code> on your computer; results show up here.</p>
+        <div class="table-wrap"><table class="ptable" id="p-evals"></table></div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="settings" class="sheet">
+    <form method="dialog" class="sheet-head"><h3>Settings</h3><button class="icon-btn" aria-label="Close">✕</button></form>
+    <section id="keys-section" hidden>
+      <h4>🔑 API keys</h4>
+      <p class="muted small">Saved only on this computer. Only the Claude key is needed; the rest add extras.</p>
+      <form id="keys-form" class="keys-form" autocomplete="off">
+        <label class="key-row"><span><b>Claude (Anthropic)</b> <span class="muted small" data-hint="anthropic_api_key"></span></span>
+          <input type="password" name="anthropic_api_key" placeholder="sk-ant-…" spellcheck="false"></label>
+        <label class="key-row"><span>Voyage <span class="muted small">· smarter document search</span> <span class="muted small" data-hint="voyage_api_key"></span></span>
+          <input type="password" name="voyage_api_key" placeholder="Optional" spellcheck="false"></label>
+        <label class="key-row"><span>MyMiniFactory <span class="muted small">· Minis</span> <span class="muted small" data-hint="mmf_api_key"></span></span>
+          <input type="password" name="mmf_api_key" placeholder="Optional" spellcheck="false"></label>
+        <label class="key-row"><span>Thingiverse <span class="muted small">· Minis</span> <span class="muted small" data-hint="thingiverse_token"></span></span>
+          <input type="password" name="thingiverse_token" placeholder="Optional" spellcheck="false"></label>
+        <div class="row"><button class="primary">Save keys</button>
+          <a class="small" href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">Get a Claude key ↗</a></div>
+        <p id="keys-status" class="muted small" role="status"></p>
+      </form>
+      <p id="data-dir" class="muted small"></p>
+    </section>
+    <section>
+      <h4>🎨 Appearance</h4>
+      <div class="theme-picker" role="group" aria-label="Theme">
+        <button type="button" data-theme="system" aria-pressed="true">System</button>
+        <button type="button" data-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+      </div>
+    </section>
+    <section>
+      <h4>🧠 Memory</h4>
+      <p class="muted small">Facts the agents remember about you (stored only on this device and sent with each question).</p>
+      <label class="check"><input id="mem-on" type="checkbox" checked> Use memory</label>
+      <ul id="mem-list" class="mem-list"></ul>
+      <form id="mem-form" class="row"><input id="mem-input" maxlength="160" placeholder="E.g. I print with resin, I play D&amp;D 5e"><button class="ghost">Add</button></form>
+    </section>
+    <section>
+      <h4>🤝 Collaboration</h4>
+      <label class="check"><input id="collab-fin" type="checkbox" checked> Finance can ask the researcher for web data</label>
+      <label class="check"><input id="collab-minis" type="checkbox"> Minis can ask the researcher for web data</label>
+    </section>
+    <section>
+      <h4>🔊 Voice</h4>
+      <label class="check"><input id="voice-auto" type="checkbox"> Read answers aloud automatically</label>
+      <p id="voice-support" class="muted small"></p>
+    </section>
+    <section class="owner-only">
+      <h4>⏰ Scheduled tasks</h4>
+      <ul id="tasks-list" class="tasks-list"></ul>
+      <p id="tasks-empty" class="muted small">No tasks yet. Create them here or from Minis and Research.</p>
+      <form id="task-form" class="task-form">
+        <select id="task-kind">
+          <option value="minis_watch">👀 Watch a miniature search (free)</option>
+          <option value="research_digest">📰 Recurring research report</option>
+        </select>
+        <input id="task-text" maxlength="200" required placeholder="Search terms, e.g. owlbear presupported">
+        <div class="row">
+          <select id="task-every">
+            <option value="24">Daily</option><option value="168" selected>Weekly</option><option value="6">Every 6 hours</option>
+          </select>
+          <button class="primary">Create</button>
+        </div>
+        <p id="task-status" class="muted small" role="status"></p>
+      </form>
+    </section>
+    <section class="sheet-foot">
+      <span id="settings-user" class="muted small"></span>
+      <button id="logout-btn" class="ghost">Sign out</button>
+    </section>
+  </dialog>
+
+  <dialog id="welcome" class="sheet welcome">
+    <form id="welcome-form" class="welcome-body">
+      <img src="icons/icon-192.png" alt="" width="64" height="64" class="logo">
+      <h3>Welcome to PersonAI Agents</h3>
+      <p class="muted">To start, paste your Claude API key. It stays on this computer and is only sent to Anthropic.</p>
+      <input id="welcome-key" type="password" placeholder="sk-ant-…" required spellcheck="false" autocomplete="off">
+      <button class="primary">Save and start</button>
+      <p id="welcome-status" class="small" role="status"></p>
+      <p class="muted small">No key yet? Create one at <a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">platform.claude.com</a>.
+        Claude Max, Ultra and Team plans include monthly API credits.</p>
+      <button id="welcome-later" type="button" class="link small">Not now</button>
+    </form>
+  </dialog>
+  <dialog id="inbox" class="sheet">
+    <form method="dialog" class="sheet-head"><h3>🔔 Notifications</h3><button class="icon-btn" aria-label="Close">✕</button></form>
+    <div id="inbox-list" class="inbox-list"></div>
+    <p id="inbox-empty" class="muted small">Nothing new. Scheduled tasks drop their results here.</p>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="vendor/marked.js"></script>
+  <script src="vendor/purify.js"></script>
+  <script src="vendor/chart.js"></script>
+  <script src="app.js"></script>
+  <script src="finance.js"></script>
+  <script src="minis.js"></script>
+  <script src="voice.js"></script>
+  <script src="docs.js"></script>
+  <script src="panel.js"></script>
+  <script src="extras.js"></script>
+  <script src="presets.js"></script>
+  <script src="local.js"></script>
+</body>
+</html>
