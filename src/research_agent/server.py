@@ -77,7 +77,7 @@ def check_anthropic_key(key: str) -> tuple[bool | None, str]:
         return False, "Anthropic rejected this key. Check that you copied all of it."
     except anthropic.PermissionDeniedError:
         return False, "This key doesn't have permission to use the API."
-    except Exception:  # noqa: BLE001 - offline, proxy, etc.: save it and let the first request tell
+    except Exception:  # offline, proxy, etc.: save it and let the first request tell
         return None, "Saved, but couldn't reach Anthropic to check it. Check your internet connection."
 
 
@@ -143,13 +143,13 @@ class DailyCounter:
 
     def __init__(self, limit: int) -> None:
         self.limit = limit
-        self.day = date.today()  # noqa: DTZ011
+        self.day = date.today()
         self.count = 0
         self.lock = threading.Lock()
 
     def take(self) -> bool:
         with self.lock:
-            today = date.today()  # noqa: DTZ011
+            today = date.today()
             if today != self.day:
                 self.day, self.count = today, 0
             if self.count >= self.limit:
@@ -159,7 +159,7 @@ class DailyCounter:
 
     @property
     def remaining(self) -> int:
-        return max(0, self.limit - self.count) if self.day == date.today() else self.limit  # noqa: DTZ011
+        return max(0, self.limit - self.count) if self.day == date.today() else self.limit
 
 
 def _jsonable(data: dict[str, Any]) -> dict[str, Any]:
@@ -318,13 +318,13 @@ def create_app(
             try:
                 report = run(push)
                 push("report", report)
-            except Exception as exc:  # noqa: BLE001 — reported to the client instead of cutting the stream
+            except Exception as exc:  # reported to the client instead of cutting the stream
                 push("error", {"message": f"{type(exc).__name__}: {exc}"})
             finally:
                 busy.release()
                 try:
                     trace.save(db, report)
-                except Exception:  # noqa: BLE001, S110 — tracing must never break the response
+                except Exception:  # tracing must never break the response
                     pass
                 loop.call_soon_threadsafe(queue.put_nowait, None)
 

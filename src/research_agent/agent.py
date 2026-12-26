@@ -177,7 +177,7 @@ class ToolAgent:
             return f"Unknown tool: {name}", True
         try:
             return fn(**args), False
-        except Exception as exc:  # noqa: BLE001 — the error goes back to the model so it can try something else
+        except Exception as exc:  # the error goes back to the model so it can try something else
             return f"Error running {name}: {type(exc).__name__}: {exc}", True
 
     def run(self, question: str, on_event: EventCallback | None = None) -> ResearchResult:
@@ -279,5 +279,5 @@ class ResearchAgent(ToolAgent):
         self.max_words = max_words
 
     def system_prompt(self) -> str:
-        today = date.today().isoformat()  # noqa: DTZ011 (user's local date)
+        today = date.today().isoformat()  # user's local date
         return SYSTEM_PROMPT.format(today=today, max_words=self.max_words, language=LANGUAGE_RULE)

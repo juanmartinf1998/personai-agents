@@ -193,7 +193,7 @@ class FinanceAgent(ToolAgent):
         )
         shown_months = ", ".join(months) if len(months) <= 24 else f"{months[0]} … {months[-1]} ({len(months)})"
         return SYSTEM_PROMPT.format(
-            today=date.today().isoformat(),  # noqa: DTZ011
+            today=date.today().isoformat(),
             count=len(self.transactions),
             first=min(dates),
             last=max(dates),

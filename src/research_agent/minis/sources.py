@@ -256,7 +256,7 @@ class MiniSearcher:
                 results = site.api(self.client, query, PER_SITE)  # type: ignore[misc]
             else:
                 results = self.web_search(site, query, PER_SITE)
-        except Exception as exc:  # noqa: BLE001 — one site being down doesn't stop the others
+        except Exception as exc:  # one site being down doesn't stop the others
             return [], f"{site.name}: {type(exc).__name__}"
         with self._lock:
             self._cache[key] = (time.monotonic(), results)

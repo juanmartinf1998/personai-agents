@@ -84,7 +84,7 @@ def get_json(url: str, timeout: float = 2.0) -> dict | None:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as res:
             return json.loads(res.read().decode("utf-8"))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return None
 
 

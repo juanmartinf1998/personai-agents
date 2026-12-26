@@ -74,7 +74,7 @@ def parse_amount(value: Any) -> float | None:
     s = str(value).strip()
     if not s or s.lower() in {"nan", "none", "-"}:
         return None
-    negative = s.startswith("(") and s.endswith(")") or "-" in s or s.lower().endswith(("db", "dr"))
+    negative = (s.startswith("(") and s.endswith(")")) or "-" in s or s.lower().endswith(("db", "dr"))
     s = re.sub(r"[^\d.,]", "", s)
     if not s or not re.search(r"\d", s):
         return None

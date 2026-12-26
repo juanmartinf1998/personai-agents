@@ -130,7 +130,7 @@ class Scheduler:
                 status = self._run_minis_watch(row, params, state)
             else:
                 status = self._run_research(row, params)
-        except Exception as exc:  # noqa: BLE001 — a failing task must not stop the rest
+        except Exception as exc:  # a failing task must not stop the rest
             status = f"error: {type(exc).__name__}: {exc}"[:200]
         now = time.time()
         self.db.execute("UPDATE tasks SET last_run=?, next_run=?, state=?, last_status=? WHERE id=?",

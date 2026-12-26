@@ -121,7 +121,7 @@ def categorize(
                         "content": "Categorize these bank transactions. If unsure, use “Other”.\n\n" + listing,
                     }],
                 )
-            except Exception:  # noqa: BLE001 — without AI categories we fall back to “Other”
+            except Exception:  # without AI categories we fall back to “Other”
                 break
             usage["input_tokens"] += response.usage.input_tokens
             usage["output_tokens"] += response.usage.output_tokens

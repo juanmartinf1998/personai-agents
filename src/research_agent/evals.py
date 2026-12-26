@@ -183,7 +183,7 @@ def run_case(case: dict[str, Any], model: str, ctx: Context, judge_model: str) -
         out = {"answer": answer, "recommendation": rec, "tools": tools, "cost_usd": result.cost_usd,
                "tokens": result.usage.total_input + result.usage.output_tokens}
         error = None
-    except Exception as exc:  # noqa: BLE001 — a case that crashes counts as failed
+    except Exception as exc:  # a case that crashes counts as failed
         out = {"answer": "", "recommendation": None, "tools": tools, "cost_usd": 0, "tokens": 0}
         error = f"{type(exc).__name__}: {exc}"
     out["latency_s"] = round(time.perf_counter() - started, 2)
@@ -192,7 +192,7 @@ def run_case(case: dict[str, Any], model: str, ctx: Context, judge_model: str) -
         for check in case["checks"]:
             try:
                 ok, detail = run_check(check, case, out, ctx, judge_model)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 ok, detail = False, f"check error: {exc}"
             checks.append({"type": check["type"], "ok": ok, "detail": detail[:300]})
     passed = error is None and all(c["ok"] for c in checks)
@@ -267,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
             detail = r["error"] or "; ".join(c["detail"] for c in r["checks"] if not c["ok"]) or "ok"
             table.add_row(r["id"], r["agent"], mark, detail[:70], str(r["latency_s"]), f"{r['cost_usd'] or 0:.4f}")
         console.print(table)
-        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")  # noqa: DTZ005 (local time)
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")  # local time
         out = {"started": stamp, "model": model, "summary": summary, "results": results}
         path = EVALS_DIR / "results" / f"{stamp}_{model.replace('/', '-')}.json"
         path.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
