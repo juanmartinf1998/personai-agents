@@ -414,6 +414,7 @@
           memory: memory.payload(),
           allow_web: store.get("collab_fin", true),
           currency: currency(),
+          ...requestOptions(),
         }),
       });
       await readSSE(res, (ev) => {

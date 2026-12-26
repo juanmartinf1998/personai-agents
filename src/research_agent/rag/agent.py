@@ -37,6 +37,7 @@ Rules:
 
 
 class RagAgent(ToolAgent):
+    enhance_kind = "docs"
     tool_schemas = TOOL_SCHEMAS
     final_nudge = "No more searches. Answer with the passages you found, citing them."
 

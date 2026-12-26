@@ -129,7 +129,7 @@
     try {
       const doc_ids = docs.filter((d) => !excluded.has(d.id)).map((d) => d.id);
       const res = await api("/api/docs/ask", { method: "POST", body: JSON.stringify({
-        question, model: $("docs-model").value, memory: memory.payload(), doc_ids }) });
+        question, model: $("docs-model").value, memory: memory.payload(), doc_ids, ...requestOptions() }) });
       await readSSE(res, (ev) => {
         if (commonEvent(ev, addStep)) return;
         if (ev.type === "tool_call" && ev.name === "search_documents") addStep(`🔎 Searching: “${ev.input.query}”`);

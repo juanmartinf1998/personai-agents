@@ -140,3 +140,9 @@
 
 // Modules load after app.js: announce the open tab again so they load their data.
 document.dispatchEvent(new CustomEvent("app:mode", { detail: store.get("mode", "research") }));
+
+// ---------- Answers: language and prompt enhancer (Settings) ----------
+$("reply-language").value = store.get("reply_language", "auto");
+$("reply-language").addEventListener("change", () => store.set("reply_language", $("reply-language").value));
+$("improve-prompts").checked = store.get("improve_prompts", true);
+$("improve-prompts").addEventListener("change", () => store.set("improve_prompts", $("improve-prompts").checked));

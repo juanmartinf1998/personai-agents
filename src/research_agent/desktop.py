@@ -70,6 +70,8 @@ def setup_logging(data_dir: Path) -> None:
 
 def port_free(port: int) -> bool:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if sys.platform != "win32":  # like the server: a just-closed port (TIME_WAIT) counts as free
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             s.bind(("127.0.0.1", port))
             return True
@@ -91,10 +93,45 @@ def get_json(url: str, timeout: float = 2.0) -> dict | None:
         return None
 
 
+def build_id(root: Path) -> str:
+    """Changes whenever the app's files change (an update): newest modification time of code and web app."""
+    newest = 0.0
+    for folder, pattern in ((Path(__file__).parent, "**/*.py"), (root / "web", "*.*")):
+        for f in folder.glob(pattern):
+            try:
+                newest = max(newest, f.stat().st_mtime)
+            except OSError:
+                pass
+    return str(int(newest))
+
+
+def running_build(port: int) -> str | None:
+    """The build of our app answering on this port (local mode), "" if it's an old one, None if none."""
+    cfg = get_json(f"http://127.0.0.1:{port}/api/config")
+    if not (cfg and cfg.get("local")):
+        return None
+    return str(cfg.get("build") or "")
+
+
 def already_running(port: int) -> bool:
     """True if our own app (in local mode) is answering on this port."""
-    cfg = get_json(f"http://127.0.0.1:{port}/api/config")
-    return bool(cfg and cfg.get("local"))
+    return running_build(port) is not None
+
+
+def stop_old_instance(port: int, token: str) -> bool:
+    """Asks an outdated copy of the app to close (it answers only to our private token)."""
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/local/shutdown", method="POST",
+                                 headers={"Authorization": f"Bearer {token}"})
+    try:
+        urllib.request.urlopen(req, timeout=3).close()
+    except Exception:
+        return False
+    end = time.time() + 15
+    while time.time() < end:
+        if running_build(port) is None and port_free(port):
+            return True
+        time.sleep(0.3)
+    return False
 
 
 def wait_until_up(port: int, timeout: float = 60) -> bool:
@@ -108,6 +145,7 @@ def wait_until_up(port: int, timeout: float = 60) -> bool:
 
 def configure_env(data_dir: Path, root: Path) -> None:
     os.environ["LOCAL_MODE"] = "1"
+    os.environ["PERSONAI_BUILD"] = build_id(root)
     os.environ["LOCAL_SETTINGS"] = str(data_dir / "settings.json")
     os.environ["DATA_DIR"] = str(data_dir / "data")
     os.environ["WEB_DIR"] = str(root / "web")
@@ -255,10 +293,18 @@ def main() -> int:
     port = int(settings.data.get("port") or DEFAULT_PORT)
     url = f"http://127.0.0.1:{port}/#key={settings.token}"
 
-    if already_running(port):
-        log.info("Already running: opening another window")
-        open_window(url, data_dir)
-        return 0
+    current = build_id(root)
+    running = running_build(port)
+    if running is not None:
+        if running == current:
+            log.info("Already running: opening another window")
+            open_window(url, data_dir)
+            return 0
+        # An older version is still open (e.g. after an update): close it and start the new one.
+        log.info("Restarting: running build %r, installed build %r", running, current)
+        if not stop_old_instance(port, settings.token):
+            show_error(f"An older {APP_NAME} window is still open. Close it (or wait a minute) and open the app again.")
+            return 1
     if not port_free(port):
         port = free_port()
         url = f"http://127.0.0.1:{port}/#key={settings.token}"
@@ -286,6 +332,16 @@ def run(port: int, url: str, data_dir: Path) -> int:
 
     started = time.time()
     proc = open_window(url, data_dir)
+
+    def watch_shutdown() -> None:  # a newer copy of the app asked this one to close
+        while not getattr(app.state, "shutdown_requested", False):
+            time.sleep(0.5)
+        log.info("Closing for an update")
+        server.should_exit = True
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+
+    threading.Thread(target=watch_shutdown, name="shutdown-watch", daemon=True).start()
     if proc is not None:
         proc.wait()
         # A window that closes within seconds was handed to a browser that was already running: from here on,
@@ -295,8 +351,9 @@ def run(port: int, url: str, data_dir: Path) -> int:
             server.should_exit = True
             time.sleep(1)
             return 0
-    while time.time() - app.state.last_seen < IDLE_LIMIT_S or time.time() - started < IDLE_LIMIT_S:
-        time.sleep(5)
+    while (time.time() - app.state.last_seen < IDLE_LIMIT_S or time.time() - started < IDLE_LIMIT_S) \
+            and not getattr(app.state, "shutdown_requested", False):
+        time.sleep(1)
     log.info("No window open for a while: stopping")
     server.should_exit = True
     time.sleep(1)

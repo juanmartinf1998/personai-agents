@@ -126,7 +126,7 @@ def test_demo_has_a_separate_limit():
 
 
 def test_public_config_only_when_enabled():
-    assert make_demo_client(public=False).get("/api/config").json() == {"demo_enabled": True, "demo_password": None, "local": False}
+    assert make_demo_client(public=False).get("/api/config").json() == {"demo_enabled": True, "demo_password": None, "local": False, "build": ""}
     assert make_demo_client(public=True).get("/api/config").json()["demo_password"] == "try123"
     assert make_client().get("/api/config").json()["demo_enabled"] is False
 

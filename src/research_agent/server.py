@@ -24,7 +24,7 @@ from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
@@ -100,7 +100,16 @@ def check_anthropic_key(key: str) -> tuple[bool | None, str]:
 MemoryList = Annotated[list[Annotated[str, Field(max_length=200)]], Field(max_length=30)]
 
 
-class ResearchRequest(BaseModel):
+Language = Literal["English", "Spanish", "Portuguese", "French", "Italian", "German"]
+
+
+class AgentOptions(BaseModel):
+    """Options every agent request accepts."""
+    language: Language | None = None  # force the reply language; None = the language of the question
+    improve: bool = False  # rewrite the question with the prompt enhancer before starting
+
+
+class ResearchRequest(AgentOptions):
     question: str = Field(min_length=3, max_length=1000)
     model: str | None = None
     memory: MemoryList | None = None
@@ -119,7 +128,7 @@ class PreviousTurn(BaseModel):
     answer: str = Field(max_length=6000)
 
 
-class FinanceRequest(BaseModel):
+class FinanceRequest(AgentOptions):
     question: str = Field(min_length=3, max_length=1000)
     transactions: list[Transaction] = Field(min_length=1, max_length=20_000)
     previous: list[PreviousTurn] = Field(default_factory=list, max_length=5)
@@ -129,7 +138,7 @@ class FinanceRequest(BaseModel):
     currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
 
 
-class MinisRequest(BaseModel):
+class MinisRequest(AgentOptions):
     question: str = Field(min_length=2, max_length=600)
     sites: list[str] = Field(default_factory=list, max_length=10)
     prefs: dict[str, str | bool | None] = Field(default_factory=dict, max_length=10)
@@ -138,7 +147,7 @@ class MinisRequest(BaseModel):
     allow_web: bool = False
 
 
-class DocsRequest(BaseModel):
+class DocsRequest(AgentOptions):
     question: str = Field(min_length=2, max_length=1000)
     model: str | None = None
     memory: MemoryList | None = None
@@ -294,6 +303,7 @@ def create_app(
             "demo_enabled": demo is not None,
             "demo_password": demo.password if (demo and demo_public) else None,
             "local": local,
+            "build": os.environ.get("PERSONAI_BUILD", "") if local else "",
         }
 
     def workspace_for(user: User, x_workspace: str) -> str:
@@ -391,6 +401,11 @@ def create_app(
                 detail = f"The demo allows {user.counter.limit} requests per day. Come back tomorrow."
             raise HTTPException(status_code=429, detail=detail)
 
+    def configure(agent: Any, req: AgentOptions) -> Any:
+        agent.reply_language = req.language
+        agent.enhance = req.improve
+        return agent
+
     def summary(result: Any, model: str) -> dict[str, Any]:
         return {
             "report": result.report,
@@ -414,7 +429,7 @@ def create_app(
             kwargs: dict[str, Any] = {"model": model, "max_steps": req.max_steps}
             if req.memory is not None:
                 kwargs["memory"] = req.memory
-            agent = agent_factory(**kwargs)
+            agent = configure(agent_factory(**kwargs), req)
             return summary(agent.run(req.question, on_event=push), model)
 
         return stream_agent(run, "research", user, model, req.question)
@@ -488,7 +503,7 @@ def create_app(
                 kwargs["memory"] = req.memory
             if req.allow_web:
                 kwargs["research_factory"] = agent_factory
-            agent = finance_agent_factory(**kwargs)
+            agent = configure(finance_agent_factory(**kwargs), req)
             return summary(agent.run(question, on_event=push), model)
 
         return stream_agent(run, "finance", user, model, req.question)
@@ -541,7 +556,7 @@ def create_app(
                 kwargs["memory"] = req.memory
             if req.allow_web:
                 kwargs["research_factory"] = agent_factory
-            agent = minis_agent_factory(**kwargs)
+            agent = configure(minis_agent_factory(**kwargs), req)
             return images.rewrite(summary(agent.run(req.question, on_event=push), model))
 
         return stream_agent(run, "minis", user, model, req.question)
@@ -582,8 +597,8 @@ def create_app(
         reserve(user)
 
         def run(push: Callable[[str, dict[str, Any]], None]) -> dict[str, Any]:
-            agent = rag_agent_factory(store=docs, workspace=ws, model=model, memory=req.memory,
-                                      doc_ids=req.doc_ids or None)
+            agent = configure(rag_agent_factory(store=docs, workspace=ws, model=model, memory=req.memory,
+                                                doc_ids=req.doc_ids or None), req)
             return summary(agent.run(req.question, on_event=push), model)
 
         return stream_agent(run, "docs", user, model, req.question)
@@ -717,6 +732,12 @@ def create_app(
             if not puller.start(body.model):
                 raise HTTPException(status_code=409, detail="A download is already in progress.")
             forget_ollama_models()
+            return {"ok": True}
+
+        @app.post("/api/local/shutdown")
+        def shutdown(user: Owner) -> dict[str, bool]:
+            """Used by the launcher of a newer version to close this one."""
+            app.state.shutdown_requested = True
             return {"ok": True}
 
         @app.post("/api/local/heartbeat")

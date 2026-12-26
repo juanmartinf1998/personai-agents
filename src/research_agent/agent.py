@@ -8,8 +8,9 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, ClassVar
 
-from .language import language_instruction
+from .language import detect_language, instruction_for, user_part
 from .llm import PRICES, Usage, caching_enabled, is_local, make_client
+from .prompt_enhancer import enhance
 from .tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 
 __all__ = ["PRICES", "ResearchAgent", "ResearchResult", "ToolAgent", "Usage", "make_client"]
@@ -87,6 +88,11 @@ class ToolAgent:
     # Tools that finish the job: once the model calls one, the agent stops without another round.
     terminal_tools: ClassVar[set[str]] = set()
     final_nudge = "You are out of steps. Answer now with the information you have."
+    # Which template the prompt enhancer uses (see prompt_enhancer.py); "" = no enhancing.
+    enhance_kind: ClassVar[str] = ""
+    # Set by the server per request: forced reply language ("Spanish"…) and whether to improve the question.
+    reply_language: str | None = None
+    enhance: bool = False
 
     def __init__(
         self,
@@ -183,12 +189,21 @@ class ToolAgent:
 
     def run(self, question: str, on_event: EventCallback | None = None) -> ResearchResult:
         emit = self._emit = on_event or (lambda kind, data: None)
-        language = language_instruction(question)
+        result = self._result = ResearchResult(question=question, report="", model=self.model)
+        own_words = user_part(question)
+        lang = self.reply_language or detect_language(own_words)
+        if self.enhance and self.enhance_kind:
+            improved, usage = enhance(self.client, self.model, self.enhance_kind, own_words.strip(),
+                                      lang or "the same language as the user's message")
+            result.usage.add(usage)
+            if improved != own_words.strip():
+                emit("enhanced", {"original": own_words.strip(), "text": improved})
+                question = question[: len(question) - len(own_words)] + (" " if own_words.startswith(" ") else "") + improved
+        language = instruction_for(lang)
         system = self._system() + "\n\nLanguage: " + language
         # Small local models follow the language best when it's also right next to the question.
         content = f"{question}\n\n({language})" if is_local(self.model) else question
         messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
-        result = self._result = ResearchResult(question=question, report="", model=self.model)
         schemas = self.all_schemas
 
         def finish(step: int, text: str) -> ResearchResult:
@@ -267,6 +282,7 @@ class ResearchAgent(ToolAgent):
     """Researches the web and writes a cited report."""
 
     tool_schemas = TOOL_SCHEMAS
+    enhance_kind = "research"
     final_nudge = "You are out of steps. Write the final report now."
 
     def __init__(

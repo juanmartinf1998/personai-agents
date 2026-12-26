@@ -168,7 +168,7 @@
       const res = await api("/api/minis/search", {
         method: "POST",
         body: JSON.stringify({ question, sites: selected, prefs: prefs(), model: $("mini-model").value,
-          memory: memory.payload(), allow_web: store.get("collab_minis", false) }),
+          memory: memory.payload(), allow_web: store.get("collab_minis", false), ...requestOptions() }),
       });
       lastQueries = [];
       await readSSE(res, (ev) => {

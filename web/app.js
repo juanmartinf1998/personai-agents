@@ -92,7 +92,22 @@ const memory = {
   },
 };
 // Events shared by all agents
+// ---------- Answer language and prompt enhancer (Settings → Answers) ----------
+const DEVICE_LANGUAGE = ({ es: "Spanish", pt: "Portuguese", fr: "French", it: "Italian", de: "German", en: "English" })[
+  (navigator.language || "en").slice(0, 2).toLowerCase()] || "English";
+let fromPreset = false;  // set by presets.js for the next request
+function markPreset() { fromPreset = true; }
+function requestOptions() {
+  const chosen = store.get("reply_language", "auto");
+  const preset = fromPreset;
+  fromPreset = false;
+  // Presets are written in English: on "auto" they answer in the device's language instead.
+  const language = chosen !== "auto" ? chosen : preset ? DEVICE_LANGUAGE : null;
+  return { language, improve: !preset && store.get("improve_prompts", true) };
+}
+
 function commonEvent(ev, addStep) {
+  if (ev.type === "enhanced") { addStep(`✨ Improved question: “${ev.text}”`); return true; }
   if (ev.type === "memory") { memory.add(ev.item); toast(`🧠 Remembered: ${ev.item}`); return true; }
   if (ev.type === "subagent") {
     if (ev.status === "start") addStep(`🤝 Asking the researcher for help: “${ev.question}”`);
@@ -252,7 +267,7 @@ async function research(question) {
   try {
     const res = await api("/api/research", {
       method: "POST",
-      body: JSON.stringify({ question, model: $("model").value, memory: memory.payload() }),
+      body: JSON.stringify({ question, model: $("model").value, memory: memory.payload(), ...requestOptions() }),
     });
     await readSSE(res, (ev) => handleEvent(ev, question));
   } catch (e) {

@@ -123,6 +123,7 @@ PREF_LABELS = {"game": "Game", "scale": "Scale", "printer": "Printer", "budget":
 
 
 class MiniAgent(ToolAgent):
+    enhance_kind = "minis"
     tool_schemas = TOOL_SCHEMAS
     terminal_tools: ClassVar[set[str]] = {"recommend"}
     final_nudge = "No more searches. Call `recommend` with what you found."

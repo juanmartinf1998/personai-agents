@@ -176,3 +176,13 @@ def test_find_bundled_ollama(tmp_path):
     folder.mkdir()
     (folder / exe_name).write_text("")
     assert desktop.find_bundled_ollama(tmp_path) == folder / exe_name
+
+
+def test_shutdown_endpoint_and_build_id(tmp_path, monkeypatch):
+    monkeypatch.setenv("PERSONAI_BUILD", "123")
+    c, _, auth = local_app(tmp_path)
+    assert c.get("/api/config").json()["build"] == "123"
+    assert c.post("/api/local/shutdown").status_code == 401  # needs the private token
+    assert c.post("/api/local/shutdown", headers=auth).json() == {"ok": True}
+    assert c.app.state.shutdown_requested is True
+    assert desktop.build_id(desktop.bundle_root()).isdigit()

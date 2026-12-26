@@ -105,6 +105,7 @@ def build_database(transactions: list[dict[str, Any]]) -> sqlite3.Connection:
 
 
 class FinanceAgent(ToolAgent):
+    enhance_kind = "finance"
     tool_schemas = TOOL_SCHEMAS
     final_nudge = "You are out of steps. Answer now with the data you got."
 

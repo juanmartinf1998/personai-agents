@@ -60,10 +60,16 @@ def user_part(question: str) -> str:
     return question.rsplit(marker, 1)[-1] if marker in question else question
 
 
-def language_instruction(question: str) -> str:
-    lang = detect_language(user_part(question))
+SUPPORTED = ["English", "Spanish", "Portuguese", "French", "Italian", "German"]
+
+
+def instruction_for(lang: str | None) -> str:
     if lang is None:
         return "Reply in the same language as the user's message (English by default)."
     return (f"The user writes in {lang}. Write your entire answer in {lang}, including headings, lists and the "
             f"text of your final recommendation or report, even though these instructions and the data are in "
             f"English. Search queries and SQL can stay in whatever language works best for the tool.")
+
+
+def language_instruction(question: str) -> str:
+    return instruction_for(detect_language(user_part(question)))

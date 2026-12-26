@@ -66,3 +66,84 @@ def test_finance_agent_prompt_and_sql_mention_the_currency():
                          client=object(), currency="ARS")
     assert "ARS (Argentine peso" in agent.system_prompt() and "Never shorten" in agent.system_prompt()
     assert agent.run_sql("SELECT SUM(amount) AS total FROM transactions").endswith("(amounts in ARS)")
+
+
+# ---------- Prompt enhancer and forced language ----------
+
+def test_enhancer_rewrites_and_the_agent_uses_it():
+    from test_agent import FakeClient, block_text, response
+
+    from research_agent.agent import ResearchAgent
+
+    client = FakeClient([response([block_text("Compará las ventajas de Rust y Go para construir APIs web en 2026.")],
+                                  "end_turn"),
+                         response([block_text("# Informe")], "end_turn")])
+    agent = ResearchAgent(client=client, tools={})
+    agent.enhance = True
+    events = []
+    agent.run("rust vs go apis", on_event=lambda k, d: events.append((k, d)))
+    assert "Write it in" in client.calls[0]["system"]  # first call = the enhancer
+    assert client.calls[1]["messages"][0]["content"].startswith("Compará las ventajas")
+    assert ("enhanced", {"original": "rust vs go apis",
+                         "text": "Compará las ventajas de Rust y Go para construir APIs web en 2026."}) in events
+
+
+def test_enhancer_failure_keeps_the_question():
+    from research_agent.prompt_enhancer import enhance
+
+    class Broken:
+        class messages:
+            @staticmethod
+            def create(**kw):
+                raise RuntimeError("offline")
+
+    assert enhance(Broken(), "m", "finance", "cuanto gaste", "Spanish")[0] == "cuanto gaste"
+
+
+def test_enhancer_keeps_previous_turns_and_only_rewrites_the_current_question():
+    from test_agent import FakeClient, block_text, response
+
+    from research_agent.agent import ResearchAgent
+
+    client = FakeClient([response([block_text("¿Cuánto gasté en supermercados en noviembre de 2026?")], "end_turn"),
+                         response([block_text("ok")], "end_turn")])
+    agent = ResearchAgent(client=client, tools={})
+    agent.enhance = True
+    agent.run("Previous conversation (for context):\nQuestion: x\nAnswer: y\n\nCurrent question: y en el super?")
+    sent = client.calls[1]["messages"][0]["content"]
+    assert sent.startswith("Previous conversation") and sent.endswith("noviembre de 2026?")
+
+
+def test_forced_language_wins_over_detection():
+    from test_agent import FakeClient, block_text, response
+
+    from research_agent.agent import ResearchAgent
+
+    client = FakeClient([response([block_text("# Report")], "end_turn")])
+    agent = ResearchAgent(client=client, tools={})
+    agent.reply_language = "Spanish"
+    agent.run("Where did my money go last month?")
+    assert "The user writes in Spanish" in client.calls[0]["system"]
+
+
+def test_server_passes_language_and_improve(tmp_path):
+    seen = {}
+
+    class Spy:
+        def __init__(self, model, max_steps, **kw):
+            self.model = model
+
+        def run(self, question, on_event=None):
+            from research_agent.agent import ResearchResult, Usage
+
+            seen.update(language=self.reply_language, improve=self.enhance)
+            on_event("done", {"step": 1, "usage": Usage()})
+            return ResearchResult(question=question, report="ok", usage=Usage(), model=self.model)
+
+    c = TestClient(create_app(agent_factory=Spy, password="secret", web_dir=tmp_path))
+    res = c.post("/api/research", headers={"Authorization": "Bearer secret"},
+                 json={"question": "hello there", "language": "Spanish", "improve": True})
+    assert res.status_code == 200 and seen == {"language": "Spanish", "improve": True}
+    bad = c.post("/api/research", headers={"Authorization": "Bearer secret"},
+                 json={"question": "hello there", "language": "Klingon"})
+    assert bad.status_code == 422

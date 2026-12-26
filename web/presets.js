@@ -148,6 +148,7 @@
       render(key);
     });
     el.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => {
+      markPreset();  // English preset text: answer in the device's language, and don't rewrite it
       Promise.resolve(a.run(a.presets[Number(b.dataset.i)])).catch((e) => toast(e.message));
     }));
   }

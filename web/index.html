@@ -358,6 +358,18 @@
       </form>
       <p id="data-dir" class="muted small"></p>
     </section>
+    <section>
+      <h4>🗣️ Answers</h4>
+      <label class="key-row"><span>Answer language</span>
+        <select id="reply-language">
+          <option value="auto">Auto: the language of my question</option>
+          <option value="English">English</option><option value="Spanish">Español (Spanish)</option>
+          <option value="Portuguese">Português (Portuguese)</option><option value="French">Français (French)</option>
+          <option value="Italian">Italiano (Italian)</option><option value="German">Deutsch (German)</option>
+        </select></label>
+      <label class="check"><input id="improve-prompts" type="checkbox" checked> ✨ Improve my questions before sending
+        (one quick extra AI call that makes them clearer and more specific)</label>
+    </section>
     <section id="ollama-section" hidden>
       <h4>🦙 Free local models (Ollama)</h4>
       <p class="muted small">Ollama runs open AI models on your own PC: free and private, but slower and less capable than Claude.
