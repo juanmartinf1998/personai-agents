@@ -28,7 +28,7 @@ from typing import Annotated, Any
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -55,6 +55,7 @@ from .llm import (
 )
 from .local_settings import KEY_FIELDS, RECOMMENDED_OLLAMA, LocalSettings, OllamaPuller
 from .minis import DEFAULT_SITES, SITES, MiniAgent, MiniSearcher, describe_sites
+from .minis.imageproxy import ImageProxy
 from .rag import DocStore, RagAgent, get_embedder
 from .rag.index import MAX_DOC_BYTES
 from .scheduler import DEMO_TTL_S, Scheduler
@@ -212,6 +213,7 @@ def create_app(
     evals_dir: Path | None = None,
     local_settings: LocalSettings | None = None,
     key_checker: Callable[[str], tuple[bool | None, str]] = check_anthropic_key,
+    image_proxy: ImageProxy | None = None,
 ) -> FastAPI:
     if local_settings is None and os.environ.get("LOCAL_MODE", "").lower() in {"1", "true", "yes"}:
         local_settings = LocalSettings(Path(os.environ.get("LOCAL_SETTINGS", "settings.json")))
@@ -485,6 +487,20 @@ def create_app(
     # ---------- 3D miniatures ----------
 
     searcher = minis_searcher or MiniSearcher()  # shared, so the cache helps everyone
+    # Stable key (derived from the password) so pictures saved in "My list" keep working after a restart.
+    images = image_proxy or ImageProxy(hmac.new(password.encode(), b"image-proxy", "sha256").digest())
+
+    @app.get("/api/img")
+    def proxied_image(u: str, s: str) -> Response:
+        """Miniature pictures, fetched by the server (see minis/imageproxy.py). Signed URLs only."""
+        if len(u) > 2000 or not images.valid(u, s):
+            raise HTTPException(status_code=403, detail="Invalid image link.")
+        got = images.fetch(u)
+        if got is None:
+            raise HTTPException(status_code=404, detail="Image not available.")
+        data, kind = got
+        return Response(data, media_type=kind, headers={"Cache-Control": "private, max-age=86400",
+                                                         "X-Content-Type-Options": "nosniff"})
 
     def cleanup_demo() -> None:
         old = time.time() - DEMO_TTL_S
@@ -517,7 +533,7 @@ def create_app(
             if req.allow_web:
                 kwargs["research_factory"] = agent_factory
             agent = minis_agent_factory(**kwargs)
-            return summary(agent.run(req.question, on_event=push), model)
+            return images.rewrite(summary(agent.run(req.question, on_event=push), model))
 
         return stream_agent(run, "minis", user, model, req.question)
 
@@ -644,7 +660,7 @@ def create_app(
 
     @app.get("/api/inbox")
     def inbox(user: Owner) -> dict[str, Any]:
-        return {"items": scheduler.inbox("owner"), "unread": scheduler.unread("owner")}
+        return images.rewrite({"items": scheduler.inbox("owner"), "unread": scheduler.unread("owner")})
 
     @app.post("/api/inbox/read")
     def inbox_read(user: Owner, ids: list[str] | None = None) -> dict[str, int]:

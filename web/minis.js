@@ -11,6 +11,8 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+  // Pictures come through the app's own image proxy (/api/img?…), or straight from the site in older saved items.
+  const safeImg = (u) => (/^\/api\/img\?/.test(u || "") || /^https?:\/\//i.test(u || "") ? u : "");
   const siteName = (key) => sites.find((s) => s.key === key)?.name || key;
 
   // ---------- Sites ----------
@@ -90,7 +92,7 @@
     return `
       <article class="mini-card ${best ? "mini-best" : ""}">
         <div class="img">
-          ${m.image ? `<img src="${esc(safeUrl(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer"
+          ${safeImg(m.image) ? `<img src="${esc(safeImg(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer"
             onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'🎲'}))">`
             : `<span class="ph">🎲</span>`}
           <div class="badges">
@@ -227,7 +229,8 @@
     $("mini-saved-box").hidden = saved.length === 0;
     $("mini-saved").innerHTML = saved.map((m, i) => `
       <li>
-        ${m.image ? `<img src="${esc(safeUrl(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="ph">🎲</span>`}
+        ${safeImg(m.image) ? `<img src="${esc(safeImg(m.image))}" alt="" loading="lazy" referrerpolicy="no-referrer"
+          onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',textContent:'🎲'}))">` : `<span class="ph">🎲</span>`}
         <a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer" title="${esc(m.title)}">${esc(m.title)}</a>
         <span class="small muted">${esc(siteName(m.site))}</span>
         <button class="ghost small-btn" data-i="${i}" aria-label="Remove from list">✕</button>

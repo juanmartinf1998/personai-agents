@@ -220,3 +220,104 @@ def test_minis_endpoints():
     assert events[-1]["type"] == "report"
     assert events[-1]["recommendation"]["summary"] == "['cults3d']|FDM"
     assert c.get("/api/minis/sites").status_code == 401
+
+
+# ---------- Pictures ----------
+
+def test_page_image_reads_og_image():
+    from research_agent.minis.sources import page_image
+
+    html = ('<html><head><title>x</title><meta content="https://img.example.com/dragon.jpg?w=600&amp;h=400" '
+            'property="og:image"></head><body>' + "x" * 1000 + "</body></html>")
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text=html)))
+    assert page_image(client, "https://cults3d.com/en/3d-model/game/dragon") == "https://img.example.com/dragon.jpg?w=600&h=400"
+    blocked = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(403, text=html)))
+    assert page_image(blocked, "https://cults3d.com/x") is None
+
+
+def test_results_without_picture_get_one_and_it_is_cached():
+    from research_agent.minis.sources import MiniResult
+
+    looked = []
+
+    def finder(client, url):
+        looked.append(url)
+        return f"https://img.example.com/{url.rsplit('/', 1)[-1]}.jpg"
+
+    def fake_web(site, query, limit):
+        return [MiniResult(site=site.key, title="Dragon", url=f"https://{site.domain}/m/dragon", source="web")]
+
+    searcher = MiniSearcher(client=mock_client({"printables": PRINTABLES_JSON}), web_search=fake_web,
+                            image_finder=finder)
+    results, _ = searcher.search("dragon", ["cults3d"])
+    assert results[0].image == "https://img.example.com/dragon.jpg"
+    searcher._cache.clear()
+    searcher.search("dragon", ["cults3d"])
+    assert len(looked) == 1  # the page's picture is remembered
+
+
+def test_web_search_attaches_thumbnails_from_image_search(monkeypatch):
+    import ddgs
+
+    from research_agent.minis import sources
+
+    class FakeDDGS:
+        def text(self, q, max_results):
+            return [{"href": "https://cults3d.com/en/3d-model/game/red-dragon", "title": "Red dragon | Cults3D"},
+                    {"href": "https://cults3d.com/en/3d-model/game/owlbear", "title": "Owlbear - Cults3D"}]
+
+        def images(self, q, max_results):
+            return [{"url": "https://www.cults3d.com/en/3d-model/game/red-dragon/?ref=x",
+                     "thumbnail": "https://tse1.mm.bing.net/th?id=abc", "image": "https://files.cults3d.com/a.jpg"}]
+
+    monkeypatch.setattr(ddgs, "DDGS", FakeDDGS)
+    out = sources.search_web(sources.SITES["cults3d"], "dragon", 5)
+    assert [r.title for r in out] == ["Red dragon", "Owlbear"]
+    assert out[0].image == "https://tse1.mm.bing.net/th?id=abc" and out[1].image is None
+
+
+# ---------- Image proxy ----------
+
+def test_image_proxy_signs_rewrites_and_refuses_unsigned(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from research_agent.minis.imageproxy import ImageProxy
+    from research_agent.server import create_app
+
+    png = b"\x89PNG\r\n\x1a\nfake"
+
+    def handler(request):
+        if request.url.host == "media.printables.com":
+            return httpx.Response(200, content=png, headers={"content-type": "image/png"})
+        return httpx.Response(200, text="<html>", headers={"content-type": "text/html"})
+
+    proxy = ImageProxy(b"k", client=httpx.Client(transport=httpx.MockTransport(handler)))
+    monkeypatch.setattr(ImageProxy, "public_host", staticmethod(lambda url: True))
+    out = proxy.rewrite({"best": {"item": {"image": "https://media.printables.com/a.png", "url": "https://x"}},
+                         "ranking": [{"item": {"image": None}}]})
+    link = out["best"]["item"]["image"]
+    assert link.startswith("/api/img?u=https%3A%2F%2Fmedia.printables.com") and out["best"]["item"]["url"] == "https://x"
+
+    c = TestClient(create_app(password="secret", image_proxy=proxy, web_dir=None))
+    res = c.get(link)
+    assert res.status_code == 200 and res.content == png and res.headers["content-type"] == "image/png"
+    assert c.get("/api/img?u=https%3A%2F%2Fevil.example%2Fa.png&s=0000").status_code == 403
+    html_link = proxy.link("https://example.com/page")
+    assert c.get(html_link).status_code == 404  # not an image
+
+
+def test_image_proxy_refuses_private_addresses():
+    from research_agent.minis.imageproxy import ImageProxy
+
+    assert ImageProxy.public_host("http://127.0.0.1/x.png") is False
+    assert ImageProxy.public_host("http://localhost:8765/api/me") is False
+    assert ImageProxy.public_host("file:///etc/passwd") is False
+
+
+def test_printables_image_paths():
+    from research_agent.minis.sources import printables_image
+
+    assert printables_image("media/prints/1/a.png") == "https://media.printables.com/media/prints/1/a.png"
+    assert printables_image("/media/prints/1/a.png") == "https://media.printables.com/media/prints/1/a.png"
+    assert printables_image("https://media.printables.com/x.png") == "https://media.printables.com/x.png"
+    assert printables_image(None) is None

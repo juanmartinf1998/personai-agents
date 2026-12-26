@@ -24,6 +24,7 @@ import httpx
 
 PER_SITE = 8
 CACHE_TTL_S = 6 * 3600
+IMAGE_TTL_S = 24 * 3600
 USER_AGENT = "Mozilla/5.0 (ai-agents; personal study project)"
 
 
@@ -95,6 +96,15 @@ query SearchModels($query: String!, $limit: Int) {
 """
 
 
+def printables_image(path: str | None) -> str | None:
+    """filePath can come as "media/prints/…", "/media/prints/…" or a full URL."""
+    if not path:
+        return None
+    if path.startswith(("http://", "https://")):
+        return path
+    return f"https://media.printables.com/{path.lstrip('/')}"
+
+
 def search_printables(client: httpx.Client, query: str, limit: int) -> list[MiniResult]:
     resp = client.post(
         "https://api.printables.com/graphql/",
@@ -116,7 +126,7 @@ def search_printables(client: httpx.Client, query: str, limit: int) -> list[Mini
             site="printables",
             title=it.get("name") or "(untitled)",
             url=f"https://www.printables.com/model/{it.get('id')}-{it.get('slug') or ''}".rstrip("-"),
-            image=f"https://media.printables.com/{image}" if image else None,
+            image=printables_image(image),
             author=user.get("publicUsername") or user.get("handle"),
             likes=_int(it.get("likesCount")),
             downloads=_int(it.get("downloadCount")),
@@ -200,10 +210,28 @@ def search_thingiverse(client: httpx.Client, query: str, limit: int) -> list[Min
 
 # ---------- Site-restricted search (no API) ----------
 
+def _norm_url(url: str) -> str:
+    """Same page, same key: no scheme, query, fragment, "www." or trailing slash."""
+    url = re.sub(r"^https?://(www\.)?", "", (url or "").strip().lower())
+    return re.split(r"[?#]", url, maxsplit=1)[0].rstrip("/")
+
+
 def search_web(site: Site, query: str, limit: int) -> list[MiniResult]:
     from ddgs import DDGS
 
-    hits = DDGS().text(f"site:{site.domain} {query}", max_results=limit) or []
+    q = f"site:{site.domain} {query}"
+    hits = DDGS().text(q, max_results=limit) or []
+    # The same search in image mode gives a thumbnail for many of those pages (hosted by the search engine,
+    # so it always loads). If it fails, the results simply come without pictures.
+    thumbs: dict[str, str] = {}
+    try:
+        for img in DDGS().images(q, max_results=limit * 3) or []:
+            page = _norm_url(img.get("url") or "")
+            pic = img.get("thumbnail") or img.get("image")
+            if page and pic and page not in thumbs:
+                thumbs[page] = pic
+    except Exception:
+        pass
     out = []
     for h in hits:
         url = h.get("href") or ""
@@ -212,9 +240,40 @@ def search_web(site: Site, query: str, limit: int) -> list[MiniResult]:
         suffix = rf"\s*[|\-–]\s*{re.escape(site.name)}.*$"  # strips " | Cults3D" from the title
         title = re.sub(suffix, "", h.get("title") or "", flags=re.IGNORECASE).strip()
         out.append(MiniResult(site=site.key, title=title or url, url=url, snippet=(h.get("body") or "")[:240],
-                              source="web"))
+                              image=thumbs.get(_norm_url(url)), source="web"))
     return out
 
+
+# ---------- Pictures for results that came without one ----------
+
+BROWSER_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+              "Chrome/131.0 Safari/537.36")
+_OG_IMAGE = re.compile(
+    r"""<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["'][^>]*>""",
+    re.IGNORECASE)
+_CONTENT = re.compile(r"""content=["']([^"']+)["']""", re.IGNORECASE)
+
+
+def page_image(client: httpx.Client, url: str) -> str | None:
+    """The picture a page shares on social networks (og:image). Reads only the start of the page."""
+    try:
+        with client.stream("GET", url, headers={"User-Agent": BROWSER_UA, "Accept": "text/html"},
+                           timeout=6, follow_redirects=True) as resp:
+            if resp.status_code >= 400:
+                return None
+            html = ""
+            for chunk in resp.iter_text():
+                html += chunk
+                if len(html) > 300_000 or "</head>" in html.lower():
+                    break
+    except httpx.HTTPError:
+        return None
+    for tag in _OG_IMAGE.findall(html):
+        m = _CONTENT.search(tag)
+        if m and m.group(1).startswith(("http://", "https://", "//")):
+            src = m.group(1).replace("&amp;", "&")
+            return "https:" + src if src.startswith("//") else src
+    return None
 
 SITES: dict[str, Site] = {
     s.key: s
@@ -238,11 +297,14 @@ class MiniSearcher:
         client: httpx.Client | None = None,
         web_search: Callable[[Site, str, int], list[MiniResult]] = search_web,
         sites: dict[str, Site] | None = None,
+        image_finder: Callable[[httpx.Client, str], str | None] = page_image,
     ) -> None:
         self.client = client or httpx.Client(timeout=15, headers={"User-Agent": USER_AGENT}, follow_redirects=True)
         self.web_search = web_search
         self.sites = sites or SITES
         self._cache: dict[tuple[str, str], tuple[float, list[MiniResult]]] = {}
+        self.image_finder = image_finder
+        self._images: dict[str, tuple[float, str | None]] = {}
         self._lock = threading.Lock()
 
     def _one(self, site: Site, query: str) -> tuple[list[MiniResult], str | None]:
@@ -274,7 +336,28 @@ class MiniSearcher:
             results.extend(res)
             if err:
                 errors.append(err)
+        self.fill_images(results)
         return results, errors
+
+    def fill_images(self, results: list[MiniResult], max_pages: int = 16) -> None:
+        """Looks up a picture for the results that have none (in parallel, cached per page)."""
+        missing = [r for r in results if not r.image][:max_pages]
+        todo = []
+        with self._lock:
+            for r in missing:
+                hit = self._images.get(r.url)
+                if hit and time.monotonic() - hit[0] < IMAGE_TTL_S:
+                    r.image = hit[1]
+                else:
+                    todo.append(r)
+        if not todo:
+            return
+        with ThreadPoolExecutor(max_workers=min(8, len(todo))) as pool:
+            found = list(pool.map(lambda r: self.image_finder(self.client, r.url), todo))
+        with self._lock:
+            for r, img in zip(todo, found, strict=True):
+                r.image = img or r.image
+                self._images[r.url] = (time.monotonic(), img)
 
 
 def describe_sites() -> list[dict[str, Any]]:
