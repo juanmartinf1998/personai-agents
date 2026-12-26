@@ -94,3 +94,62 @@ class LocalSettings:
             field: {"set": bool(keys.get(field)), "hint": f"…{keys[field][-4:]}" if keys.get(field) else ""}
             for field in KEY_FIELDS
         }
+
+
+# ---------- Free local models (Ollama) ----------
+
+# Models offered with a one-click download. Picked because they handle tool calls well and fit in 8 GB of VRAM.
+RECOMMENDED_OLLAMA = [
+    {"name": "qwen2.5:7b", "label": "Qwen 2.5 7B", "size": "4.7 GB",
+     "note": "Recommended: best at using the agents' tools"},
+    {"name": "llama3.1:8b", "label": "Llama 3.1 8B", "size": "4.9 GB", "note": "Good alternative"},
+]
+
+
+class OllamaPuller:
+    """Downloads a model through the local Ollama API in the background and keeps its progress."""
+
+    def __init__(self, base_url: str, http_post: Any = None) -> None:
+        self.base_url = base_url.rstrip("/")
+        self._post = http_post
+        self.state: dict[str, Any] = {"model": "", "status": "idle", "percent": 0, "error": ""}
+        self._thread: threading.Thread | None = None
+
+    @property
+    def busy(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    def start(self, model: str) -> bool:
+        if self.busy:
+            return False
+        self.state = {"model": model, "status": "starting", "percent": 0, "error": ""}
+        self._thread = threading.Thread(target=self._run, args=(model,), name="ollama-pull", daemon=True)
+        self._thread.start()
+        return True
+
+    def _lines(self, model: str):
+        if self._post:  # tests
+            yield from self._post(model)
+            return
+        import httpx
+
+        with httpx.stream("POST", f"{self.base_url}/api/pull", json={"model": model, "stream": True},
+                          timeout=httpx.Timeout(30, read=600)) as resp:
+            resp.raise_for_status()
+            yield from resp.iter_lines()
+
+    def _run(self, model: str) -> None:
+        try:
+            for line in self._lines(model):
+                if not line:
+                    continue
+                event = json.loads(line)
+                if event.get("error"):
+                    raise RuntimeError(event["error"])
+                status = event.get("status", "")
+                total, done = event.get("total"), event.get("completed")
+                percent = round(done * 100 / total) if total and done else self.state["percent"]
+                self.state.update(status=status, percent=percent)
+            self.state.update(status="done", percent=100)
+        except Exception as exc:  # shown in Settings
+            self.state.update(status="error", error=str(exc)[:300])

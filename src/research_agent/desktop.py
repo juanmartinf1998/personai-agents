@@ -6,6 +6,8 @@ What it does:
   3. Opens the app in its own window (Microsoft Edge or Chrome in "app" mode; the default browser if
      neither is found).
   4. Stops the server when the window is closed.
+  5. Free local models: if an "OLLAMA…" folder with ollama.exe sits next to the app, starts that Ollama too
+     (models are kept inside that folder) and stops it at the end. An Ollama you installed yourself also works.
 
 If the app is already running, a second double-click just opens another window.
 Windows installer: see packaging/windows. Also runs on macOS/Linux: `personai-agents`.
@@ -28,6 +30,7 @@ from pathlib import Path
 
 APP_NAME = "PersonAI Agents"
 DEFAULT_PORT = 8765
+OLLAMA_PORT = 11434
 IDLE_LIMIT_S = 90  # browser fallback: stop when the page has sent no heartbeat for this long
 
 log = logging.getLogger("personai.desktop")
@@ -127,6 +130,67 @@ def start_server(port: int):
     return server, app
 
 
+# ---------- Ollama (free local models) ----------
+
+def install_dir() -> Path:
+    """Folder that holds "PersonAI Agents.exe" (the bundle), or the project folder in a source checkout."""
+    bundled = Path(sys.prefix).parent
+    return bundled if (bundled / "runtime").is_dir() else bundle_root()
+
+
+def find_bundled_ollama(base: Path) -> Path | None:
+    """An "OLLAMA…" folder next to the app with ollama.exe (or ollama) inside."""
+    exe_name = "ollama.exe" if sys.platform == "win32" else "ollama"
+    try:
+        folders = sorted(p for p in base.iterdir() if p.is_dir() and p.name.lower().startswith("ollama"))
+    except OSError:
+        return None
+    for folder in folders:
+        for exe in (folder / exe_name, folder / "bin" / exe_name):
+            if exe.is_file():
+                return exe
+    return None
+
+
+def start_ollama(data_dir: Path) -> subprocess.Popen | None:
+    """Uses an Ollama that's already running, or starts the bundled one. Returns the process we started."""
+    os.environ["OLLAMA_AUTODETECT"] = "1"
+    os.environ.setdefault("OLLAMA_URL", f"http://127.0.0.1:{OLLAMA_PORT}")
+    if get_json(f"http://127.0.0.1:{OLLAMA_PORT}/api/tags") is not None:
+        log.info("Using the Ollama that's already running")
+        return None
+    exe = find_bundled_ollama(install_dir())
+    if exe is None:
+        return None
+    folder = exe.parent if exe.parent.name != "bin" else exe.parent.parent
+    os.environ["PERSONAI_OLLAMA_DIR"] = str(folder)
+    env = {**os.environ,
+           "OLLAMA_HOST": f"127.0.0.1:{OLLAMA_PORT}",
+           "OLLAMA_MODELS": str(folder / "models"),  # models stay inside the OLLAMA folder
+           "OLLAMA_CONTEXT_LENGTH": os.environ.get("OLLAMA_CONTEXT_LENGTH", "16384")}  # room for web pages
+    try:
+        out = open(data_dir / "ollama.log", "a", encoding="utf-8")  # noqa: SIM115 - handed to the process
+        flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+        proc = subprocess.Popen([str(exe), "serve"], env=env, stdout=out, stderr=out, creationflags=flags)
+    except OSError:
+        log.exception("Couldn't start Ollama at %s", exe)
+        return None
+    log.info("Started the bundled Ollama: %s", exe)
+    return proc
+
+
+def stop(proc: subprocess.Popen | None) -> None:
+    if proc is not None and proc.poll() is None:
+        if sys.platform == "win32":  # also ends the model runners Ollama started, freeing the GPU
+            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True,
+                           creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
 # ---------- Window ----------
 
 def find_browser() -> str | None:
@@ -201,6 +265,14 @@ def main() -> int:
         log.info("Port in use, using %s", port)
 
     configure_env(data_dir, root)
+    ollama = start_ollama(data_dir)
+    try:
+        return run(port, url, data_dir)
+    finally:
+        stop(ollama)
+
+
+def run(port: int, url: str, data_dir: Path) -> int:
     try:
         server, app = start_server(port)
     except Exception as exc:
@@ -229,7 +301,6 @@ def main() -> int:
     server.should_exit = True
     time.sleep(1)
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

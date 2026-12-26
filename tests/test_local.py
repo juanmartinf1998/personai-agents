@@ -116,3 +116,63 @@ def test_launcher_helpers(tmp_path, monkeypatch):
     finally:
         os.environ.clear()
         os.environ.update(saved)
+
+
+# ---------- Ollama ----------
+
+def test_puller_tracks_progress():
+    import time
+
+    from research_agent.local_settings import OllamaPuller
+
+    lines = [json.dumps({"status": "pulling manifest"}),
+             json.dumps({"status": "downloading", "total": 200, "completed": 50}),
+             json.dumps({"status": "downloading", "total": 200, "completed": 200}),
+             json.dumps({"status": "success"})]
+    p = OllamaPuller("http://x", http_post=lambda model: iter(lines))
+    assert p.start("qwen2.5:7b")
+    for _ in range(50):
+        if not p.busy:
+            break
+        time.sleep(0.02)
+    assert p.state["status"] == "done" and p.state["percent"] == 100
+
+
+def test_puller_reports_errors():
+    from research_agent.local_settings import OllamaPuller
+
+    p = OllamaPuller("http://x", http_post=lambda model: iter([json.dumps({"error": "model not found"})]))
+    p.start("nope")
+    p._thread.join(2)
+    assert p.state["status"] == "error" and "not found" in p.state["error"]
+
+
+def test_detected_ollama_models_become_the_default_without_key(tmp_path, monkeypatch):
+    import research_agent.llm as llm
+
+    monkeypatch.setenv("OLLAMA_AUTODETECT", "1")
+    monkeypatch.setattr(llm, "ollama_installed_models", lambda max_age=10.0: ["qwen2.5:7b"])
+    c, _, auth = local_app(tmp_path)
+    me = c.get("/api/me", headers=auth).json()
+    assert "ollama/qwen2.5:7b" in me["models"]
+    assert me["needs_key"] is False and me["default_model"] == "ollama/qwen2.5:7b"
+
+
+def test_ollama_status_and_pull_endpoints(tmp_path, monkeypatch):
+    import research_agent.server as server
+
+    monkeypatch.setattr(server, "ollama_installed_models", lambda max_age=10.0: None)
+    c, _, auth = local_app(tmp_path)
+    st = c.get("/api/local/ollama", headers=auth).json()
+    assert st["running"] is False and st["recommended"][0]["name"] == "qwen2.5:7b"
+    assert c.post("/api/local/ollama/pull", json={"model": "qwen2.5:7b"}, headers=auth).status_code == 409
+    assert c.post("/api/local/ollama/pull", json={"model": "bad name;rm"}, headers=auth).status_code == 422
+
+
+def test_find_bundled_ollama(tmp_path):
+    exe_name = "ollama.exe" if os.name == "nt" else "ollama"
+    assert desktop.find_bundled_ollama(tmp_path) is None
+    folder = tmp_path / "OLLAMA - free local AI models"
+    folder.mkdir()
+    (folder / exe_name).write_text("")
+    assert desktop.find_bundled_ollama(tmp_path) == folder / exe_name

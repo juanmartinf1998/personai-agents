@@ -61,7 +61,7 @@ echo "==> Precompiling (faster first start)"
 LIN_PY="cpython-${PY_VER}+${PY_TAG}-x86_64-unknown-linux-gnu-install_only.tar.gz"
 fetch "$LIN_PY"
 rm -rf "$WORK/hostpy" && mkdir -p "$WORK/hostpy" && tar xzf "$LIN_PY" -C "$WORK/hostpy"
-"$WORK/hostpy/python/bin/python3" -m compileall -q -j 0 --invalidation-mode unchecked-hash "$R/Lib" || true
+"$WORK/hostpy/python/bin/python3" -m compileall -q -j 0 --invalidation-mode checked-hash "$R/Lib" || true
 
 echo "==> Launcher exe and icon"
 python3 - "$ROOT/web/icons/icon-512.png" "$WORK/app.ico" <<'PY'

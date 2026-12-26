@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -35,8 +36,39 @@ def is_local(model: str) -> bool:
     return model.startswith(LOCAL_PREFIX)
 
 
+def ollama_url() -> str:
+    return os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/")
+
+
+_tags_cache: tuple[float, list[str] | None] = (0.0, None)
+
+
+def ollama_installed_models(max_age: float = 10.0) -> list[str] | None:
+    """Models installed in the local Ollama (asks its API, cached a few seconds). None = Ollama not running."""
+    global _tags_cache
+    now = time.time()
+    if now - _tags_cache[0] < max_age:
+        return _tags_cache[1]
+    try:
+        resp = httpx.get(f"{ollama_url()}/api/tags", timeout=1.5)
+        resp.raise_for_status()
+        names: list[str] | None = sorted(m["name"] for m in resp.json().get("models", []))
+    except (httpx.HTTPError, ValueError, KeyError):
+        names = None
+    _tags_cache = (now, names)
+    return names
+
+
+def forget_ollama_models() -> None:
+    global _tags_cache
+    _tags_cache = (0.0, None)
+
+
 def local_models() -> list[str]:
+    """Ollama models: the ones in OLLAMA_MODELS, plus the installed ones when OLLAMA_AUTODETECT=1 (desktop)."""
     names = [m.strip() for m in os.environ.get("OLLAMA_MODELS", "").split(",") if m.strip()]
+    if os.environ.get("OLLAMA_AUTODETECT", "").lower() in {"1", "true", "yes"}:
+        names += [n for n in (ollama_installed_models() or []) if n not in names]
     return [f"{LOCAL_PREFIX}{n}" for n in names]
 
 
@@ -169,8 +201,8 @@ class OllamaClient:
     """Client with Claude's interface (`.messages.create`) that talks to Ollama."""
 
     def __init__(self, base_url: str | None = None, http: httpx.Client | None = None) -> None:
-        self.base_url = (base_url or os.environ.get("OLLAMA_URL", "http://localhost:11434")).rstrip("/")
-        self.http = http or httpx.Client(timeout=180)
+        self.base_url = (base_url or ollama_url()).rstrip("/")
+        self.http = http or httpx.Client(timeout=300)  # local models on a modest PC can be slow
         self.messages = self
 
     def create(self, *, model: str, messages: list[dict[str, Any]], max_tokens: int = 2048,

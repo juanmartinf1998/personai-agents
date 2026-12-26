@@ -42,8 +42,18 @@ from .finance import (
     normalize,
     read_table,
 )
-from .llm import available_models, caching_enabled, is_local, local_models, make_client, reset_client
-from .local_settings import KEY_FIELDS, LocalSettings
+from .llm import (
+    available_models,
+    caching_enabled,
+    forget_ollama_models,
+    is_local,
+    local_models,
+    make_client,
+    ollama_installed_models,
+    ollama_url,
+    reset_client,
+)
+from .local_settings import KEY_FIELDS, RECOMMENDED_OLLAMA, LocalSettings, OllamaPuller
 from .minis import DEFAULT_SITES, SITES, MiniAgent, MiniSearcher, describe_sites
 from .rag import DocStore, RagAgent, get_embedder
 from .rag.index import MAX_DOC_BYTES
@@ -56,6 +66,10 @@ DEFAULT_WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 DEMO_MODEL = "claude-haiku-5-5"
 SAMPLE_DOC = "crypt-guide.pdf"
+
+
+class PullIn(BaseModel):
+    model: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,79}$")
 
 
 class KeysIn(BaseModel):
@@ -243,8 +257,21 @@ def create_app(
 
     Auth = Annotated[User, Depends(check_auth)]
 
+    def refresh_models(user: User) -> None:
+        """Desktop: Ollama models can appear or disappear while the app runs."""
+        if local and user.role == "owner":
+            user.models = available_models()
+
+    def default_for(user: User) -> str:
+        if local and not os.environ.get("ANTHROPIC_API_KEY"):
+            ollama = [m for m in user.models if is_local(m)]
+            if ollama:
+                return ollama[0]  # no Claude key yet: start with a free local model
+        return default_model if default_model in user.models else user.models[0]
+
     def model_for(user: User, requested: str | None, need_key: bool = True) -> str:
-        model = requested or (default_model if default_model in user.models else user.models[0])
+        refresh_models(user)
+        model = requested or default_for(user)
         if model not in user.models:
             raise HTTPException(status_code=400, detail=f"Model not allowed: {model}")
         if need_key and local and not is_local(model) and not os.environ.get("ANTHROPIC_API_KEY"):
@@ -287,6 +314,7 @@ def create_app(
 
     @app.get("/api/me")
     def me(user: Auth) -> dict[str, Any]:
+        refresh_models(user)
         return {
             "role": user.role,
             "remaining_today": user.counter.remaining,
@@ -643,6 +671,28 @@ def create_app(
             reset_client()
             return {"ok": ok is not False, "checked": ok is True, "message": message,
                     "keys": local_settings.key_status()}
+
+        puller = OllamaPuller(ollama_url())
+
+        @app.get("/api/local/ollama")
+        def ollama_status(user: Owner) -> dict[str, Any]:
+            installed = ollama_installed_models(max_age=0 if puller.busy else 3)
+            return {
+                "running": installed is not None,
+                "models": installed or [],
+                "bundled_dir": os.environ.get("PERSONAI_OLLAMA_DIR", ""),
+                "recommended": RECOMMENDED_OLLAMA,
+                "pull": {**puller.state, "busy": puller.busy},
+            }
+
+        @app.post("/api/local/ollama/pull")
+        def ollama_pull(user: Owner, body: PullIn) -> dict[str, Any]:
+            if ollama_installed_models(max_age=0) is None:
+                raise HTTPException(status_code=409, detail="Ollama isn't running.")
+            if not puller.start(body.model):
+                raise HTTPException(status_code=409, detail="A download is already in progress.")
+            forget_ollama_models()
+            return {"ok": True}
 
         @app.post("/api/local/heartbeat")
         def heartbeat(user: Owner) -> dict[str, bool]:

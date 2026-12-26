@@ -156,6 +156,13 @@ Keys, documents and history live in `%LOCALAPPDATA%\PersonAI Agents`; change key
 No administrator rights needed, and it uninstalls from *Settings → Apps* (you choose whether to keep your data).
 Prefer not to install? **`PersonAI-Agents-Portable.zip`**: unzip anywhere and double-click `PersonAI Agents.exe`.
 
+**Free local models (no API key):** put Ollama's Windows build (`ollama-windows-amd64.zip` from
+[its releases](https://github.com/ollama/ollama/releases), unzipped) in a folder whose name starts with `OLLAMA`
+next to `PersonAI Agents.exe`, e.g. `OLLAMA - free local AI models\ollama.exe`. The app starts it in the
+background (models are stored inside that folder) and stops it on exit; an Ollama you installed yourself also
+works. Then download a model from **Settings → Free local models**: *Qwen 2.5 7B* (4.7 GB) handles the agents'
+tools best and fits an 8 GB GPU. Without a Claude key, the app picks the local model by default.
+
 > Scheduled tasks only run while the app is open. To use it from your phone, deploy the server (section 2).
 
 **How it's built:** `packaging/windows/build.sh` (runs on Linux) bundles a standalone Python 3.12 with the

@@ -1,6 +1,6 @@
 // Service worker: caches the app shell so it opens fast and installs as an app.
 // /api calls are never cached.
-const CACHE = "ai-agents-v7";
+const CACHE = "ai-agents-v8";
 const SHELL = [
   "./", "index.html", "styles.css", "app.js", "manifest.webmanifest",
   "finance.js", "minis.js", "voice.js", "docs.js", "panel.js", "extras.js", "presets.js", "theme.js", "local.js", "vendor/marked.js", "vendor/purify.js", "vendor/chart.js", "icons/icon-192.png", "icons/favicon.png",

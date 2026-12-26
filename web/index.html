@@ -352,6 +352,15 @@
       </form>
       <p id="data-dir" class="muted small"></p>
     </section>
+    <section id="ollama-section" hidden>
+      <h4>🦙 Free local models (Ollama)</h4>
+      <p class="muted small">Ollama runs open AI models on your own PC: free and private, but slower and less capable than Claude.
+        Downloaded models appear in every agent's model list as <code>ollama/…</code>.</p>
+      <p id="ollama-state" class="small"></p>
+      <ul id="ollama-models" class="ollama-models"></ul>
+      <div id="ollama-recommended" class="ollama-rec"></div>
+      <div id="ollama-progress" class="ollama-progress" hidden><div class="bar"><span></span></div><p class="small muted"></p></div>
+    </section>
     <section>
       <h4>🎨 Appearance</h4>
       <div class="theme-picker" role="group" aria-label="Theme">
@@ -412,6 +421,7 @@
       <p id="welcome-status" class="small" role="status"></p>
       <p class="muted small">No key yet? Create one at <a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">platform.claude.com</a>.
         Claude Max, Ultra and Team plans include monthly API credits.</p>
+      <button id="welcome-ollama" type="button" class="ghost" hidden>🦙 Use free local models (Ollama) instead</button>
       <button id="welcome-later" type="button" class="link small">Not now</button>
     </form>
   </dialog>

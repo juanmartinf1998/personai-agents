@@ -483,3 +483,12 @@ table.ptable td.date { white-space: nowrap; color: var(--muted); }
 .welcome-body .logo { border-radius: 16px; }
 .status-ok { color: var(--accent-2); }
 body.is-local #logout-btn, body.is-local #demo-banner { display: none !important; }
+.ollama-models { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.ollama-models li { border: 1px solid var(--line); border-radius: 999px; padding: .2rem .7rem; font-size: .85rem; }
+.ollama-rec { display: grid; gap: .5rem; }
+.ollama-rec button { text-align: left; display: grid; gap: .1rem; padding: .6rem .8rem; }
+.ollama-rec button small { color: var(--muted); font-weight: 400; }
+.ollama-progress .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.ollama-progress .bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .4s; }
+.ollama-progress p { margin: .35rem 0 0; }
+.welcome-body .ghost { width: 100%; }
