@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, ClassVar
 
+from .language import language_instruction
 from .llm import PRICES, Usage, caching_enabled, is_local, make_client
 from .tools import TOOL_FUNCTIONS, TOOL_SCHEMAS
 
@@ -182,8 +183,11 @@ class ToolAgent:
 
     def run(self, question: str, on_event: EventCallback | None = None) -> ResearchResult:
         emit = self._emit = on_event or (lambda kind, data: None)
-        system = self._system()
-        messages: list[dict[str, Any]] = [{"role": "user", "content": question}]
+        language = language_instruction(question)
+        system = self._system() + "\n\nLanguage: " + language
+        # Small local models follow the language best when it's also right next to the question.
+        content = f"{question}\n\n({language})" if is_local(self.model) else question
+        messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
         result = self._result = ResearchResult(question=question, report="", model=self.model)
         schemas = self.all_schemas
 
@@ -198,7 +202,7 @@ class ToolAgent:
             last_step = step == self.max_steps
             if last_step and step > 1:
                 # Appended to the last user turn (the tool results).
-                messages[-1]["content"].append({"type": "text", "text": self.final_nudge})
+                messages[-1]["content"].append({"type": "text", "text": f"{self.final_nudge} {language}"})
             kwargs: dict[str, Any] = {
                 "model": self.model,
                 "max_tokens": self.max_tokens,

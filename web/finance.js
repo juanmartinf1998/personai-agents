@@ -14,9 +14,21 @@
   const charts = {};
 
   // ---------- Formats ----------
-  const money0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-  const money2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-  const num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  // Currency: detected when a file is imported (the server reads codes, symbols and local merchants),
+  // and changeable from the selector next to the period. Amounts are shown the way that country writes them.
+  const CURRENCY_LOCALE = { ARS: "es-AR", USD: "en-US", EUR: "es-ES", BRL: "pt-BR", MXN: "es-MX", CLP: "es-CL",
+    COP: "es-CO", UYU: "es-UY", PEN: "es-PE", GBP: "en-GB" };
+  let money0, money2, num, compactFmt;
+  const currency = () => (CURRENCY_LOCALE[meta.currency] ? meta.currency : "USD");
+  function setFormats() {
+    const loc = CURRENCY_LOCALE[currency()];
+    money0 = new Intl.NumberFormat(loc, { style: "currency", currency: currency(), maximumFractionDigits: 0 });
+    money2 = new Intl.NumberFormat(loc, { style: "currency", currency: currency() });
+    num = new Intl.NumberFormat(loc, { maximumFractionDigits: 2 });
+    compactFmt = new Intl.NumberFormat(loc, { notation: "compact", maximumFractionDigits: 1,
+      compactDisplay: loc.startsWith("en") ? "short" : "long" });
+  }
+  setFormats();
   const monthLabel = (ym) => {
     const [y, m] = ym.split("-").map(Number);
     const s = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
@@ -34,9 +46,10 @@
     store.set("fin_meta", meta);
     store.set("fin_categories", categories);
   }
-  function setData(list, source, warnings = [], cats = null) {
+  function setData(list, source, warnings = [], cats = null, cur = null) {
     tx = list.map((t, i) => ({ ...t, id: i }));
-    meta = { source, warnings };
+    meta = { source, warnings, currency: cur || meta.currency || "USD" };
+    setFormats();
     if (cats) categories = cats;
     if (!categories.length) categories = [...new Set(tx.map((t) => t.category))];
     shown = PAGE;
@@ -62,6 +75,7 @@
       ms.slice().reverse().map((m) => `<option value="${m}">${monthLabel(m)}</option>`).join("");
     $("fin-period").value = ms.includes(current) ? current : "all";
     $("fin-source").textContent = meta.source || "";
+    $("fin-currency").value = currency();
     $("fin-warnings").hidden = !meta.warnings?.length;
     $("fin-warnings").textContent = (meta.warnings || []).join(" ");
     $("fin-invert").hidden = !(meta.warnings || []).some((w) => w.includes("Invertir"));
@@ -148,9 +162,11 @@
   }
 
   function compact(v, format) {
-    const abs = Math.abs(v);
-    const s = abs >= 1e6 ? `${num.format(v / 1e6)}M` : abs >= 1e3 ? `${num.format(Math.round(v / 1e3))}k` : num.format(v);
-    return format === "number" ? s : `$${s}`;
+    // "65 mil" / "2,4 M" in Spanish, "65K" / "2.4M" in English: never a bare "65" for 65,000.
+    const s = compactFmt.format(v);
+    if (format === "number") return s;
+    const symbol = money0.formatToParts(0).find((p) => p.type === "currency")?.value || "$";
+    return CURRENCY_LOCALE[currency()].startsWith("en") ? `${symbol}${s}` : `${symbol} ${s}`;
   }
 
   function barDataset(label, data, color, line = false) {
@@ -272,7 +288,9 @@
         status("");
         chat = [];
         store.set("fin_chat", chat);
-        setData(data.transactions, file.name, data.warnings, data.categories);
+        setData(data.transactions, file.name, data.warnings, data.categories, data.currency);
+        if (data.currency) toast(`Currency: ${data.currency} (${data.currency_reason}). You can change it next to the period.`);
+        else toast("Couldn't tell the currency from the file: pick it next to the period.");
         loadMe().catch(() => {});
       } catch (e) {
         if (e.message !== "401") status(e.message, true);
@@ -286,7 +304,7 @@
       const data = await (await fetch("samples/sample-finance.json")).json();
       chat = [];
       store.set("fin_chat", chat);
-      setData(data, "Sample data (fictitious)");
+      setData(data, "Sample data (fictitious)", [], null, "USD");
       return true;
     } catch {
       status("Couldn't load the sample data.", true);
@@ -294,6 +312,12 @@
     }
   }
   $("fin-sample").addEventListener("click", loadSample);
+  $("fin-currency").addEventListener("change", () => {
+    meta.currency = $("fin-currency").value;
+    saveTx();
+    setFormats();
+    render();
+  });
   $("fin-ai").checked = store.get("fin_ai", true);
   $("fin-ai").addEventListener("change", () => store.set("fin_ai", $("fin-ai").checked));
   $("fin-replace").addEventListener("click", () => $("fin-file").click());
@@ -306,7 +330,7 @@
   });
   $("fin-invert").addEventListener("click", () => {
     tx.forEach((t) => { t.amount = -t.amount; });
-    meta.warnings = (meta.warnings || []).filter((w) => !w.includes("Invertir"));
+    meta.warnings = (meta.warnings || []).filter((w) => !w.includes("Flip signs"));
     saveTx();
     render();
   });
@@ -389,6 +413,7 @@
           previous: chat.slice(-3).map((t) => ({ question: t.question, answer: (t.answer || "").slice(0, 5000) })),
           memory: memory.payload(),
           allow_web: store.get("collab_fin", true),
+          currency: currency(),
         }),
       });
       await readSSE(res, (ev) => {

@@ -37,6 +37,7 @@ from .finance import (
     CATEGORIES,
     FinanceAgent,
     categorize,
+    detect_currency,
     detect_mapping,
     map_columns_with_llm,
     normalize,
@@ -125,6 +126,7 @@ class FinanceRequest(BaseModel):
     model: str | None = None
     memory: MemoryList | None = None
     allow_web: bool = True
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
 
 
 class MinisRequest(BaseModel):
@@ -455,7 +457,12 @@ def create_app(
         u = categorize(result.transactions, client=client, model=model)
         usage["input_tokens"] += u["input_tokens"]
         usage["output_tokens"] += u["output_tokens"]
+        currency, currency_reason = detect_currency(
+            [file.filename or "", *map(str, df.columns), *(str(v) for v in df.attrs.get("title_rows", [])),
+             *(t["description"] for t in result.transactions[:400])])
         return {
+            "currency": currency,
+            "currency_reason": currency_reason,
             "transactions": result.transactions,
             "mapping": result.mapping.as_dict(),
             "warnings": result.warnings,
@@ -475,6 +482,8 @@ def create_app(
 
         def run(push: Callable[[str, dict[str, Any]], None]) -> dict[str, Any]:
             kwargs: dict[str, Any] = {"transactions": transactions, "model": model}
+            if req.currency:
+                kwargs["currency"] = req.currency
             if req.memory is not None:
                 kwargs["memory"] = req.memory
             if req.allow_web:

@@ -125,6 +125,12 @@
       <section id="fin-data" hidden>
         <div class="fin-toolbar">
           <select id="fin-period" aria-label="Period"></select>
+          <select id="fin-currency" aria-label="Currency" title="Currency of these transactions (detected from the file)">
+            <option value="ARS">ARS $</option><option value="USD">USD $</option><option value="EUR">EUR €</option>
+            <option value="BRL">BRL R$</option><option value="MXN">MXN $</option><option value="CLP">CLP $</option>
+            <option value="COP">COP $</option><option value="UYU">UYU $</option><option value="PEN">PEN S/</option>
+            <option value="GBP">GBP £</option>
+          </select>
           <span id="fin-source" class="chip muted-chip"></span>
           <div class="spacer"></div>
           <button id="fin-invert" class="ghost small-btn" hidden>Flip signs</button>

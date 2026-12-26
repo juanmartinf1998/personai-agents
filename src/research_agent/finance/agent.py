@@ -9,6 +9,7 @@ from typing import Any
 
 from ..agent import LANGUAGE_RULE, ResearchResult, ToolAgent
 from .categorize import CATEGORIES
+from .currency import describe as describe_currency
 
 MAX_SQL_ROWS = 60
 SQL_TIMEOUT_S = 3
@@ -75,7 +76,9 @@ Data overview:
 
 Rules:
 1. Every number you give must come from run_sql. Never invent or estimate amounts.
-2. Report expenses as positive amounts ("you spent $1,523").
+2. Report expenses as positive amounts. Write every amount in full, with its currency symbol and thousands
+   separators (the amounts in the table are plain numbers: 65000.00 is sixty-five thousand). Never shorten
+   65000 to "65"; in Spanish you may say "65 mil" but prefer the full figure.
 3. If the period is ambiguous (e.g. "this month"), use the latest month with data and say so.
 4. Use make_chart when a chart helps (comparisons, rankings, trends).
 5. Answer in Markdown, briefly: the direct answer first, then 2 to 4 useful details. {language}
@@ -152,6 +155,7 @@ class FinanceAgent(ToolAgent):
         lines = [" | ".join(cols)] + [" | ".join(fmt(v) for v in r) for r in rows]
         if truncated:
             lines.append(f"(only the first {MAX_SQL_ROWS} rows are shown; add filters or LIMIT)")
+        lines.append(f"(amounts in {self.currency})")
         return "\n".join(lines)
 
     def make_chart(
@@ -199,7 +203,7 @@ class FinanceAgent(ToolAgent):
             last=max(dates),
             months=shown_months,
             categories=", ".join(cats),
-            currency=self.currency,
+            currency=describe_currency(self.currency),
             language=LANGUAGE_RULE,
         )
 

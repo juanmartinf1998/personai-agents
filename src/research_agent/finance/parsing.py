@@ -186,6 +186,8 @@ def read_table(filename: str, data: bytes) -> pd.DataFrame:
     df = pd.DataFrame(body, columns=unique, dtype=str)
     if len(df) > MAX_ROWS:
         raise ValueError(f"The file has more than {MAX_ROWS:,} rows.")
+    # Lines above the header (bank name, account, period): useful to tell the currency.
+    df.attrs["title_rows"] = [" ".join(str(c) for c in r if str(c).strip()) for r in rows[:h]]
     return df
 
 
