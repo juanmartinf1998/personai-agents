@@ -31,22 +31,22 @@ RULES: list[tuple[str, str]] = [
     ((r"netflix|spotify|disney|hulu|hbo|max\.com|youtube premium|prime video|icloud|google one|chatgpt|"
       r"claude\.ai|paramount|apple\.com/bill"), "Subscriptions"),
     ((r"doordash|uber ?eats|grubhub|pedidos ?ya|rappi|mcdonald|burger|starbucks|chipotle|cafe|coffee|"
-      r"restaurant|pizza|diner|\bbar\b|delivery"), "Dining & delivery"),
+      r"restaurant|pizza|pizzeria|parrilla|heladeria|diner|\bbar\b|delivery"), "Dining & delivery"),
     ((r"walmart|costco|kroger|safeway|whole foods|trader joe|aldi|publix|grocery|supermarket|"
-      r"coto|carrefour|jumbo|\bdia\b|\bvea\b|changomas|supermercado"), "Groceries"),
+      r"coto|carrefour|jumbo|\bdia\b|\bvea\b|changomas|supermercado|verduleria|carniceria|almacen|fiambreria|dietetica"), "Groceries"),
     (r"\buber\b|lyft|cabify|shell|chevron|exxon|\bbp\b|ypf|axion|parking|toll|metro|transit|\bsube\b|gas station",
      "Transportation"),
     ((r"comcast|xfinity|verizon|at&t|t-mobile|spectrum|electric|power|water|pg&e|con ed|internet|"
-      r"edenor|edesur|edemsa|metrogas|ecogas|telecom|claro|movistar"), "Utilities"),
+      r"edenor|edesur|edemsa|metrogas|ecogas|naturgy|aysa|absa|telecom|claro|movistar|fibertel|telecentro"), "Utilities"),
     (r"\brent\b|mortgage|hoa|landlord|property mgmt|alquiler|expensas|inmobiliaria", "Housing"),
-    (r"pharmacy|cvs|walgreens|rite aid|health|blue shield|clinic|hospital|dental|doctor|medical|farmacia|osde|prepaga",
+    (r"pharmacy|cvs|walgreens|rite aid|health|blue shield|clinic|hospital|dental|doctor|medical|farmacia|farmacity|osde|swiss medical|galeno|prepaga",
      "Health"),
     (r"university|college|school|tuition|course|udemy|coursera|bookstore|universidad|curso", "Education"),
     (r"cinema|movie|amc|regal|theater|steam|playstation|xbox|nintendo|ticketmaster|concert|cine",
      "Entertainment"),
     (r"amazon|target|ebay|etsy|best buy|ikea|home depot|lowe'?s|mercado ?libre|shop|store", "Shopping"),
-    (r"airline|delta|united|american air|southwest|airbnb|hotel|booking\.com|expedia|aerolineas", "Travel"),
-    (r"\btax\b|irs|fee|interest charge|service charge|overdraft|maintenance fee|impuesto|comision",
+    (r"airline|delta|united|american air|southwest|airbnb|hotel|booking\.com|expedia|aerolineas|despegar|flybondi", "Travel"),
+    (r"\btax\b|irs|fee|interest charge|service charge|overdraft|maintenance fee|impuesto|comision|arca|afip|monotributo|ingresos brutos",
      "Taxes & fees"),
     (r"transfer|zelle|venmo|paypal|wire|transferencia|cvu|cbu", "Transfers"),
 ]

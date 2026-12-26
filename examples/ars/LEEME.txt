@@ -1,0 +1,30 @@
+ARCHIVOS DE EJEMPLO EN PESOS ARGENTINOS (todo es ficticio)
+==========================================================
+
+FINANCE (pestaña Finance -> "Upload CSV or Excel")
+  - Resumen Banco Ficticio ARS.xlsx   Caja de ahorro, julio a diciembre 2026 (223 movimientos).
+  - Resumen Banco Ficticio ARS.csv    El mismo resumen como lo exporta un home banking:
+                                      separador ";", fechas DD/MM/AAAA, montos 1.234,56, Débito/Crédito.
+  - Mercado Pago actividad ARS.csv    Actividad de billetera virtual (115 movimientos), montos con signo.
+
+  Preguntas para probar (en español te responde en español):
+    - ¿En qué gasté más el mes pasado? Haceme un gráfico por categoría.
+    - ¿Cuánto pago por mes en suscripciones?
+    - ¿Cómo evolucionaron mis gastos de supermercado mes a mes?
+    - ¿Cuánto ahorré en total y cuál fue mi peor mes?
+    - ¿Hubo algún gasto fuera de lo normal?
+
+DOCS (pestaña Docs -> "Upload document")
+  - Contrato de alquiler - ejemplo.pdf      Alquiler en CABA, $ 650.000, ajuste trimestral por IPC (4 páginas).
+  - Poliza seguro auto - ejemplo.pdf        Terceros completo, granizo, grúa, exclusiones (3 páginas).
+  - Reglamento del consorcio - ejemplo.docx Expensas, SUM, mascotas, ruidos.
+
+  Preguntas para probar:
+    - ¿Cuánto es el depósito en garantía y cuándo me lo devuelven?
+    - Si me voy del departamento antes del año, ¿cuánto tengo que pagar?
+    - ¿El seguro cubre granizo? ¿Hasta cuánto?
+    - ¿Cuántos kilómetros de grúa tengo por año?
+    - ¿Qué pasa si pago las expensas tarde?
+    - ¿Cuánto cuesta reservar el SUM?
+
+Nombres, montos, empresas y direcciones son inventados. No es asesoramiento legal ni financiero.
